@@ -1,6 +1,6 @@
 # Quickstart
 
-Status: dev container (ST-3) and scenario switching (ST-5) ready. Labs 0-6 ready (ST-6, ST-7).
+Status: dev container (ST-3) and scenario switching (ST-5) ready. Labs 0-6 and scenario labs A1/B1/C1 ready (ST-6 to ST-8).
 
 ## Prerequisites
 - Podman (tested with 6.2.1 on macOS) or Docker, and VS Code with the Dev Containers extension. `uv` on the host is optional.
@@ -47,6 +47,7 @@ scripts/run-lab.sh 6        # knowledge with citations (first run downloads a ~1
 scripts/a2a.sh start        # Lab 5: registry + provider + consumer, detached (needs GATEWAY_TOKEN in .env)
 scripts/run-lab.sh 5
 scripts/a2a.sh stop         # always stop the three processes afterwards
+scripts/run-lab.sh A1       # scenario lab: A1 (local), B1 (hosted), C1 (watsonx); each refuses other profiles
 ```
 Each lab has a README with expected output and checkpoint questions; see [`labs/README.md`](../labs/README.md).
 Agent labs need a model with tool calling (verified: Ollama `granite4.2:latest`); the first agent start takes ~10 s.
@@ -57,7 +58,10 @@ Agent labs need a model with tool calling (verified: Ollama `granite4.2:latest`)
 
 ## Test
 - `bash .bob/skills/test-gate/scripts/run_tests.sh .` (live tests are opt-in).
-- Offline lab tests need no model: `uv run pytest labs`. Against your backend: `uv run pytest -m live labs`.
+- Offline lab tests need no model: `uv run pytest labs`.
+- Against your backend: `scripts/live-matrix.sh` runs the live checks for the active profile and saves the log to `output/`
+  (`--all` adds Labs 4 and 6; Lab 5 needs `scripts/a2a.sh start`). Only `local` has been run for real; see
+  [`Docs/Architecture.md`](Architecture.md) ADR 58-63.
 
 ## Troubleshooting (more in ST-9)
 - `uv sync` is very slow or fails with "Try again" on Podman: the VM resolver is slow on IPv6 lookups. Rebuild with the

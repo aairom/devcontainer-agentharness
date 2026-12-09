@@ -12,15 +12,19 @@ Labs import only `harness_core` and never mention a scenario: they behave the sa
 | 4 | `04-supervisor` | advanced | Supervisor with specialist agents | ready |
 | 5 | `05-a2a` | advanced | Agents talking over A2A (needs `scripts/a2a.sh`) | ready |
 | 6 | `06-stretch-knowledge` | stretch | Knowledge from `input/`, with citations | ready |
-| A1 / B1 / C1 | `scenario-labs` | per scenario | One extra lab per backend | ST-8 |
+| A1 | `scenario-labs/A1-airgap-drill` | local | Prove the harness works with the network off | ready |
+| B1 | `scenario-labs/B1-cost-lens` | hosted | Same task under two models: tokens and time | ready (dry-run only) |
+| C1 | `scenario-labs/C1-governed-agent` | watsonx | Policies plus an audit trail | ready (dry-run only) |
 
 ## Run
 ```bash
 scripts/smoke_llm.sh        # must exit 0 first
 scripts/run-lab.sh 0        # or 1, 2, 3, 4, 6
+scripts/run-lab.sh A1       # scenario lab for your profile: A1 local, B1 hosted, C1 watsonx
 scripts/a2a.sh start && scripts/run-lab.sh 5 && scripts/a2a.sh stop   # Lab 5 needs three processes
 ```
-Offline tests (no model needed): `uv run pytest labs`. Against your backend: `uv run pytest -m live labs`.
+Offline tests (no model needed): `uv run pytest labs`. Against your backend: `scripts/live-matrix.sh` (core labs plus your
+scenario lab; `--all` adds Labs 4 and 6) or `uv run pytest -m live labs`. See [`scenario-labs/README.md`](scenario-labs/README.md).
 
 ## Checkpoint index
 | Lab | Question to be able to answer |

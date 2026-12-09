@@ -12,3 +12,5 @@
 | HTTP 429 | Rate limit or quota | Wait, lower concurrency, or use another key |
 | TLS or certificate errors | Corporate proxy inspecting traffic | Install the corporate CA in the container; do not disable verification |
 | Works on the host, fails in the container | Container has no route or proxy settings | Pass proxy variables in `.env` and re-run the smoke test |
+| Lab B1 exits asking for `MODEL_NAME_B` | Only one model configured | Set `MODEL_NAME_B` in `.env` to a model other than `MODEL_NAME`, or pass `--model-b` |
+| Lab B1 flags a model as "answered without calling the tool" | The model skipped tool calling | Use a model with tool support; its row is not comparable |

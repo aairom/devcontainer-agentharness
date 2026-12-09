@@ -52,6 +52,20 @@ def lab_settings(preflight: bool = True, root: str | Path | None = None) -> Sett
     return settings
 
 
+def require_profile(settings: Settings, expected: str, allow_other: bool = False, lab: str = "this lab") -> None:
+    """Scenario labs belong to one backend: exit with an explanation under another, unless ``allow_other``.
+
+    ``allow_other`` (the ``--any-profile`` flag of the scenario labs) keeps the lab usable for a dry run on a different
+    backend, with a visible note that the result does not show what the lab is about.
+    """
+    if settings.profile == expected:
+        return
+    message = f"{lab} is a '{expected}' scenario lab, but the active profile is '{settings.profile}'."
+    if not allow_other:
+        raise SystemExit(f"ERROR: {message} Run scripts/use-profile.sh {expected}, or add --any-profile for a dry run.")
+    print(f"[note] {message} Continuing because of --any-profile.", file=sys.stderr)
+
+
 _LOOP: asyncio.AbstractEventLoop | None = None
 
 

@@ -417,8 +417,9 @@ Run one at a time; update `Status` and add hand-off notes after each; user revie
   - Labs: `04-supervisor` (supervisor + two specialists; proof is `demo_tools.UPDATES`), `05-a2a` (client for three processes), `06-stretch-knowledge` (documents from `input/` recursively, bundled `sample/` fallback, citations, answer saved to `output/`). Each has `README.md`, `lab.py`, `test_lab.py`.
   - New: `scripts/a2a.sh start|stop|status` (separate from `start.sh`, own sessions, health checks, refuses without `GATEWAY_TOKEN`), `src/harness_core/a2a_demo.py`, lab YAML files in `labs/05-a2a/`.
   - **Live-verified on Ollama `granite4.2:latest`:** Lab 4 (~80 s), Lab 5 (direct A2A and via the consumer, ~68 s, clean stop), Lab 6 (~50 s). Hosted and watsonx not verified live.
-  - Findings: ADR 46-56 (supervisor protocol, registry config missing from the wheel, `CUGA_DBS_DIR`, A2A wiring, `X-Gateway-Token`, setsid launcher, knowledge settings, embedding download, citation ids).
+  - Findings: ADR 46-57 (supervisor protocol, registry config missing from the wheel, `CUGA_DBS_DIR`, A2A wiring, `X-Gateway-Token`, setsid launcher, knowledge settings, embedding download, citation ids).
   - **Deviation:** `fetch-cuga-sources.sh` was not created: the upstream examples are not used (ADR 53). Add it only if you want the upstream source for reference.
+  - **Correction after re-verification:** the first Lab 6 live pass was vacuous (weak assertions) and the lab needed `execution_mode="function_calling"` (ADR 57). Fixed; the live test now asserts a numbered source. Re-verified: 2 runs cited both sources.
   - **Lab 6 needs internet once** (embedding model, ADR 55). Pointers to the events service and Evolve memory are in its README, not exercised.
   - Not covered by tests: a real `a2a.sh start/stop` cycle (only usage, status-when-down and the no-token refusal); it was exercised by hand and by the live Lab 5 test.
   - `.cuga/` is now git-ignored (CUGA writes policy and knowledge state there when run from the project root; the labs avoid it). No `.cuga/` files are tracked.
@@ -426,7 +427,14 @@ Run one at a time; update `Status` and add hand-off notes after each; user revie
 
 ### ST-8 Scenario labs and live matrix - Size M
 - **Outcomes:** A1/B1/C1 labs; live test subset per profile; results saved to `output/` timestamped; troubleshooting docs updated with real findings.
-- **Status:** [ ] pending
+- **Status:** [x] done (2026-12-09)
+- **Hand-off notes:**
+  - Labs in `labs/scenario-labs/`: `A1-airgap-drill` (local), `B1-cost-lens` (hosted), `C1-governed-agent` (watsonx); each has `README.md`, `lab.py`, `test_lab.py` and refuses another profile unless `--any-profile` (`lab_support.require_profile`). `scripts/run-lab.sh A1|B1|C1` resolves them.
+  - New: `src/harness_core/airgap.py` (+ `tests/unit/test_airgap.py`), `scripts/live-matrix.sh` (+ tests in `test_scripts.py`), `MODEL_NAME_B` (hosted) and `APPROVER_NAME` (watsonx) as commented placeholders in `.env.example` and the scenario templates.
+  - **Verified for real (Ollama `granite4.2:latest`, profile `local`):** `scripts/live-matrix.sh --all` 7 of 7 passed (183 s, log in `output/`); A1 report with an empty blocked list; the empty-cache behavior in ADR 60 was measured, not assumed.
+  - **Verified only as dry runs (`--any-profile`, local Ollama):** B1 (granite4.2 vs llama3.2, both used the tool) and C1 (approve and deny: the trail matched `UPDATES`). **No hosted API and no watsonx were called; Langfuse was never connected.** Their live tests exist but have not been run on their own profile.
+  - Findings: ADR 58-63. Troubleshooting tables of the three scenarios gained rows for these labs.
+  - **For ST-9:** `Docs/troubleshooting.md` and `Docs/instructor-notes.md` still to write; the `.gitignore`-matched template files must be edited from the shell.
 
 ### ST-9 Documentation, audit, delivery - Size S
 - **Outcomes:** README (architecture + workflow diagrams, License), `Docs/Quickstart.md` (per scenario), `Docs/Architecture.md` (Mermaid flow + ADRs), `Docs/instructor-notes.md`, `Docs/troubleshooting.md`; `test-gate` exit 0; `project-audit` clean; executable bits on scripts.

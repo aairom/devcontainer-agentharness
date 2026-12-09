@@ -44,12 +44,16 @@ the one from your profile. The first ingest also takes 10-15 s because the docum
 Documents (labs/06-stretch-knowledge/sample/): expense_claims.md, travel_policy.md
 Question: What is the daily meal allowance, and who has to approve a business class flight?
 
-Answer: The daily meal allowance is 60 euros [1]. Business class needs approval from a vice president [1].
+Answer: The daily meal allowance is 60 euros [1]. Business class flights require written approval from a vice president [2].
 
 Sources:
-  [1] travel_policy.md > Travel policy  (score 0.66)
-      Employees may book economy flights for trips under 6 hours. ...
+  [1] travel_policy.md > Travel policy › Meals and lodging  (score 0.64)
+      Travel policy Meals and lodging The daily meal allowance is 60 euros. Hotels are capped at
+  [2] travel_policy.md > Travel policy  (score 0.65)
+      Travel policy Employees may book economy flights for trips under 6 hours. Business class n
 ```
+(Real output of Ollama `granite4.2:latest`, about 50 s.) The lab builds the agent in `function_calling` mode; in the
+default mode this small model printed the tool call as its answer and nothing was searched.
 
 ## Beyond this lab (pointers, not exercises)
 - **Events service:** CUGA ships a separate events service (`CUGA_EVENTS_ENABLED`, used by the consumer in Lab 5)

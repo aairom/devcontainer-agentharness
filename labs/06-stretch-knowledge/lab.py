@@ -74,9 +74,14 @@ def collect_documents(input_dir: str | Path | None = None, sample_dir: str | Pat
 
 
 def build_knowledge_agent(settings: Any, sdk: Any | None = None) -> Any:
-    """An agent whose only tool is the knowledge search, with numbered citations switched on."""
+    """An agent whose only tool is the knowledge search, with numbered citations switched on.
+
+    ``function_calling`` is required: in the default mode a small model (granite4.2) printed the tool call as its
+    answer instead of running it, so nothing was searched and nothing was cited.
+    """
     return build_agent(
-        settings, tools=[], enable_knowledge=True, enable_citations=True, sdk=sdk, **ISOLATED_POLICIES
+        settings, tools=[], execution_mode="function_calling", enable_knowledge=True, enable_citations=True,
+        sdk=sdk, **ISOLATED_POLICIES,
     )
 
 

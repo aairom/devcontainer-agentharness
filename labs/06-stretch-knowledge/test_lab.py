@@ -76,5 +76,6 @@ def test_agent_searches_the_knowledge_and_cites_the_source():
 def test_live_answer_is_cited():
     with tempfile.TemporaryDirectory() as store:
         report = run(lab.run_lab(lab_settings(), store), timeout=1200)
-    assert "Sources:" in report
-    assert "travel_policy.md" in report
+    # "Sources:" and the file name also appear in the header lines, so check for a real numbered source.
+    assert "(none - the answer did not cite a document)" not in report
+    assert "[1] travel_policy.md" in report

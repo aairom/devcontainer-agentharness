@@ -12,3 +12,5 @@
 | `the model produced only hidden reasoning` | A reasoning model ran out of tokens before answering | Use a model with a larger budget or a non-reasoning model |
 | Agent loops or never calls a tool | Small model, or the server's chat template lacks tool support | Try a larger model; verify tool calling with the smoke prompt and a tool |
 | Port 5000 | Reserved by AirDrop on macOS | Never use it |
+| Lab A1 lists `huggingface.co` as blocked | An embedding model is not cached yet | Run any lab once while online; check the A1 preload checklist |
+| Lab 6 ingest fails under the air-gap guard | The model or a tokenizer file is not cached | Run Lab 6 once online; then retry offline |

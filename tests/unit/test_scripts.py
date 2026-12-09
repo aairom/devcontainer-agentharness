@@ -35,7 +35,7 @@ class ScriptsTest(unittest.TestCase):
         )
 
     def test_scripts_in_repo_are_executable(self):
-        for name in ("use-profile.sh", "smoke_llm.sh", "run-lab.sh"):
+        for name in ("use-profile.sh", "smoke_llm.sh", "run-lab.sh", "live-matrix.sh"):
             mode = (ROOT / "scripts" / name).stat().st_mode
             self.assertTrue(mode & stat.S_IXUSR, f"scripts/{name} is not executable")
 
@@ -115,6 +115,9 @@ class RunLabScriptTest(unittest.TestCase):
         lab.mkdir(parents=True)
         (lab / "lab.py").write_text("import sys\nprint('ran', sys.argv[1:])\n")
         (self.root / "labs" / "02-nolab").mkdir()
+        scenario = self.root / "labs" / "scenario-labs" / "A1-demo"
+        scenario.mkdir(parents=True)
+        (scenario / "lab.py").write_text("print('scenario ran')\n")
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -130,8 +133,14 @@ class RunLabScriptTest(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("ran ['--deny']", result.stdout)
 
+    def test_runs_a_scenario_lab_by_code_or_path(self):
+        for ref in ("A1", "a1", "scenario-labs/A1-demo", "labs/scenario-labs/A1-demo"):
+            result = self.sh(ref)
+            self.assertEqual(result.returncode, 0, f"{ref}: {result.stderr}")
+            self.assertIn("scenario ran", result.stdout)
+
     def test_unknown_or_missing_lab_is_an_error(self):
-        for ref in ("9", "02", "nope"):
+        for ref in ("9", "02", "nope", "B1", "C9"):
             result = self.sh(ref)
             self.assertEqual(result.returncode, 2)
             self.assertIn("no runnable lab", result.stderr)
@@ -140,6 +149,52 @@ class RunLabScriptTest(unittest.TestCase):
         result = self.sh()
         self.assertEqual(result.returncode, 2)
         self.assertIn("Usage:", result.stderr)
+
+
+class LiveMatrixScriptTest(unittest.TestCase):
+    """scripts/live-matrix.sh picks the live targets for the active profile (checked with --dry-run: no model needed)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        (self.root / "scripts").mkdir()
+        shutil.copy(ROOT / "scripts" / "live-matrix.sh", self.root / "scripts" / "live-matrix.sh")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def sh(self, *args, profile=None):
+        if profile is not None:
+            (self.root / ".env").write_text(f"HARNESS_PROFILE={profile}\n")
+        return subprocess.run(
+            ["bash", "scripts/live-matrix.sh", *args], check=False, cwd=self.root, capture_output=True, text=True, timeout=60
+        )
+
+    def test_each_profile_gets_its_own_scenario_lab(self):
+        for profile, lab in (("local", "A1-airgap-drill"), ("hosted", "B1-cost-lens"), ("watsonx", "C1-governed-agent")):
+            result = self.sh("--dry-run", profile=profile)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn(lab, result.stdout)
+            self.assertIn("labs/01-hello-agent", result.stdout)
+            self.assertNotIn("04-supervisor", result.stdout)
+
+    def test_all_adds_the_heavier_labs(self):
+        result = self.sh("--dry-run", "--all", profile="local")
+        self.assertIn("04-supervisor", result.stdout)
+        self.assertIn("06-stretch-knowledge", result.stdout)
+
+    def test_missing_profile_and_bad_argument_are_errors(self):
+        result = self.sh("--dry-run")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("use-profile.sh", result.stderr)
+        result = self.sh("--bogus", profile="local")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("Usage:", result.stderr)
+
+    def test_without_venv_it_explains_itself(self):
+        result = self.sh(profile="local")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn(".venv is missing", result.stderr)
 
 
 if __name__ == "__main__":

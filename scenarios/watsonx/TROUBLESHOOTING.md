@@ -12,3 +12,5 @@
 | `warning: AGENT_SETTING_CONFIG ... not a watsonx settings file` | Profile switched by hand | `scripts/use-profile.sh watsonx` |
 | Corporate proxy errors | TLS inspection | Install the corporate CA in the container |
 | Account not ready | No entitlement yet | `scripts/use-profile.sh local` (or `hosted`) and continue the labs |
+| Lab C1 shows `Tracing: off` | Langfuse variables missing or the flag is not `true` | Set all three `LANGFUSE_*` variables and `DYNACONF_ADVANCED_FEATURES__LANGFUSE_TRACING=true`; the lab does not check that traces arrive |
+| Lab C1 audit trail names `unnamed-reviewer` | `APPROVER_NAME` not set | Set `APPROVER_NAME` in `.env` |

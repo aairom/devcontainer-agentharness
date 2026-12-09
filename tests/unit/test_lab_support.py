@@ -188,5 +188,27 @@ class ApprovalFlowTest(unittest.TestCase):
         self.assertIn("denied", str(lab_support.outcomes(second)))
 
 
+class RequireProfileTest(unittest.TestCase):
+    def test_matching_profile_passes_silently(self):
+        lab_support.require_profile(SimpleNamespace(profile="local"), "local")
+
+    def test_other_profile_exits_with_the_command_to_run(self):
+        with self.assertRaises(SystemExit) as ctx:
+            lab_support.require_profile(SimpleNamespace(profile="hosted"), "local", lab="Lab A1")
+        message = str(ctx.exception)
+        self.assertIn("Lab A1", message)
+        self.assertIn("scripts/use-profile.sh local", message)
+        self.assertIn("--any-profile", message)
+
+    def test_other_profile_is_allowed_with_a_note_for_a_dry_run(self):
+        import contextlib
+        import io
+
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            lab_support.require_profile(SimpleNamespace(profile="hosted"), "local", allow_other=True)
+        self.assertIn("--any-profile", err.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()
