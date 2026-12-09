@@ -1,157 +1,1131 @@
-
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Deployment and Testing Flow - agent harness lab</title>
 <style>
-body{margin:0;background:#fff;color:#1f2328;font:15px/1.6 -apple-system,"Segoe UI",system-ui,sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px}
-h1{font-size:26px;margin:0 0 4px}
-h2{font-size:19px;margin:36px 0 8px;padding-top:12px;border-top:1px solid #e5e7eb}
-h3{font-size:15px;margin:20px 0 6px}
+:root{--bg:#fff;--surface:#f7f8fa;--border:#e5e7eb;--text:#1f2328;--muted:#57606a;--accent:#3b82d4;--second:#7c5cd8}
+*{box-sizing:border-box}
+html{scroll-behavior:auto}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 -apple-system,"Segoe UI",system-ui,sans-serif}
+main{max-width:920px;margin:0 auto;padding:32px 20px 48px}
+h1{font-size:28px;margin:0 0 4px}
+h2{font-size:21px;margin:44px 0 8px;padding-top:14px;border-top:2px solid var(--border)}
+h3{font-size:16.5px;margin:30px 0 6px;padding-top:10px;border-top:1px solid var(--border)}
+h4{font-size:14.5px;margin:18px 0 4px}
 p{margin:8px 0}
-.muted{color:#57606a}
-.note{background:#f7f8fa;border:1px solid #e5e7eb;border-left:3px solid #3b82d4;padding:10px 14px;margin:14px 0}
+ul,ol{margin:6px 0;padding-left:22px}
+a{color:var(--accent)}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.note{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--accent);padding:10px 14px;margin:14px 0}
+.warn{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--second);padding:10px 14px;margin:14px 0}
 table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}
-th,td{border:1px solid #e5e7eb;padding:6px 10px;text-align:left;vertical-align:top}
-th{background:#f7f8fa}
-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background:#f7f8fa;padding:1px 4px;border:1px solid #e5e7eb}
-pre{background:#f7f8fa;border:1px solid #e5e7eb;padding:10px 12px;overflow-x:auto;font-size:12.5px;line-height:1.5;margin:8px 0}
-pre code{background:none;border:0;padding:0}
-figure{margin:14px 0;padding:0}
-figcaption{font-size:13px;color:#57606a;margin-top:4px}
-svg{width:100%;height:auto;background:#fff;border:1px solid #e5e7eb}
-svg text{font-family:-apple-system,"Segoe UI",system-ui,sans-serif;font-size:12px;fill:#1f2328}
-svg .m{fill:#57606a;font-size:11px}
+th,td{border:1px solid var(--border);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background:var(--surface);padding:1px 4px;border:1px solid var(--border)}
+pre{background:var(--surface);border:1px solid var(--border);padding:10px 12px;overflow-x:auto;font-size:12.5px;line-height:1.5;margin:4px 0 12px}
+pre code{background:none;border:0;padding:0;font-size:12.5px}
+p.src{font-size:12px;color:var(--muted);margin:14px 0 0}
+p.src code{font-size:12px}
+figure{margin:16px 0;padding:0}
+figcaption{font-size:13px;color:var(--muted);margin-top:4px}
+svg.diagram{display:block;width:100%;height:auto;background:var(--bg);border:1px solid var(--border)}
+svg text{font-family:-apple-system,"Segoe UI",system-ui,sans-serif;font-size:12px;fill:var(--text)}
+svg .m{fill:var(--muted);font-size:11px}
 svg .b{font-weight:600}
-svg .box{fill:#f7f8fa;stroke:#b8bfc7;stroke-width:1}
-svg .acc{fill:#fff;stroke:#3b82d4;stroke-width:1.5}
-svg .sec{fill:#fff;stroke:#7c5cd8;stroke-width:1.5}
-svg .ln{stroke:#57606a;stroke-width:1.2;fill:none}
+svg .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px}
+svg .box{fill:var(--surface);stroke:#b8bfc7;stroke-width:1}
+svg .acc{fill:#fff;stroke:var(--accent);stroke-width:1.5}
+svg .sec{fill:#fff;stroke:var(--second);stroke-width:1.5}
+svg .dec{fill:#fff;stroke:var(--second);stroke-width:1.5}
+svg .bad{fill:#fff;stroke:#b8bfc7;stroke-width:1;stroke-dasharray:4 3}
+svg .grp{fill:none;stroke:#b8bfc7;stroke-dasharray:4 3}
+svg .ln{stroke:var(--muted);stroke-width:1.2;fill:none}
+svg .dash{stroke:var(--muted);stroke-width:1.2;fill:none;stroke-dasharray:4 3}
+.toc{background:var(--surface);border:1px solid var(--border);padding:12px 18px;margin:18px 0}
+.toc ol{columns:2;column-gap:32px;margin:4px 0}
+.toc li{break-inside:avoid;margin:2px 0}
+.toc ol ol{columns:1;margin:2px 0 4px;font-size:13.5px}
+section.mod{margin:0}
+dl.spec{display:grid;grid-template-columns:150px 1fr;margin:8px 0;border:1px solid var(--border)}
+dl.spec dt{background:var(--surface);font-weight:600;padding:6px 10px;border-bottom:1px solid var(--border);font-size:13.5px}
+dl.spec dd{margin:0;padding:6px 10px;border-bottom:1px solid var(--border)}
+dl.spec dt:last-of-type,dl.spec dd:last-of-type{border-bottom:0}
+dl.spec dd ul{margin:2px 0;padding-left:18px}
+.tag{display:inline-block;font-size:11.5px;border:1px solid var(--border);background:var(--surface);padding:0 6px;margin-right:4px;color:var(--muted)}
 ul.check{list-style:none;padding-left:0}
-ul.check li{padding:4px 0;border-bottom:1px solid #e5e7eb}
-ul.check li:before{content:"[ ] ";font-family:ui-monospace,Menlo,Consolas,monospace;color:#57606a}
-nav{font-size:13px;color:#57606a}
-footer{margin-top:40px;padding-top:10px;border-top:1px solid #e5e7eb;text-align:center;font-size:12px;color:#57606a}
+ul.check li{padding:4px 0;border-bottom:1px solid var(--border)}
+ul.check li:before{content:"[ ] ";font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--muted)}
+footer{margin-top:44px;padding-top:10px;border-top:1px solid var(--border);text-align:center;font-size:12px;color:var(--muted)}
+@media (max-width:640px){.toc ol{columns:1}dl.spec{grid-template-columns:1fr}dl.spec dt{border-bottom:0}}
+@media print{pre{white-space:pre-wrap}}
 </style>
 </head>
 <body>
 <main>
 <header>
 <h1>Deployment &amp; Testing Flow</h1>
-<p class="muted">How the lab was built in nine sub-tasks, what each gate requires, and how to verify the current state.</p>
-<nav>Related pages: <a href="architecture_overview.html">Architecture Overview</a> | <a href="implementation_details.html">Implementation Details</a> (links resolve only if all three files are saved in one folder)</nav>
+<p class="muted">Technical specification of the delivery pipeline of the agent-harness lab (CUGA <code>cuga==0.4.6</code> in a dev container): nine sub-tasks, six quality gates, the live matrix and the dev-container deployment. Every module is described by purpose, inputs, outputs, dependencies, success criteria and integration points. Code excerpts are copied from the repository files by line range; the build step that produced this page checked that each range exists.</p>
+<p class="small muted">File: <code>Docs/deployment-amp-testing-flow.html</code>. Companion documents: <a href="Architecture.md">Architecture.md</a> (ADR 1-63), <a href="Quickstart.md">Quickstart.md</a>, <a href="troubleshooting.md">troubleshooting.md</a>, <a href="instructor-notes.md">instructor-notes.md</a>, <a href="agent-harness-devcontainer-plan.md">agent-harness-devcontainer-plan.md</a>, <a href="../README.md">../README.md</a>.</p>
 </header>
 
-<h2>1. The nine-step pipeline</h2>
-<p>Each sub-task (ST) was marked done only after the test-gate returned exit 0. <code>project-audit</code> ran at the end.</p>
-<figure>
-<svg role="img" aria-label="Nine step pipeline with gate checkpoints">
-<g>
-<rect class="box" x="10" y="20" width="128" height="58"></rect><text class="b" x="18" y="40">ST-1</text><text class="m" x="18" y="58">Discovery spike</text>
-<rect class="box" x="146" y="20" width="128" height="58"></rect><text class="b" x="154" y="40">ST-2</text><text class="m" x="154" y="58">Scaffold, hygiene</text>
-<rect class="box" x="282" y="20" width="128" height="58"></rect><text class="b" x="290" y="40">ST-3</text><text class="m" x="290" y="58">Dev container</text>
-<rect class="box" x="418" y="20" width="128" height="58"></rect><text class="b" x="426" y="40">ST-4</text><text class="m" x="426" y="58">Harness core</text>
-<rect class="box" x="554" y="20" width="156" height="58"></rect><text class="b" x="562" y="40">ST-5</text><text class="m" x="562" y="58">Scenario folders, profiles</text>
-<rect class="box" x="10" y="130" width="128" height="58"></rect><text class="b" x="18" y="150">ST-6</text><text class="m" x="18" y="168">Labs 0-3</text>
-<rect class="box" x="146" y="130" width="128" height="58"></rect><text class="b" x="154" y="150">ST-7</text><text class="m" x="154" y="168">Labs 4-6</text>
-<rect class="acc" x="282" y="130" width="128" height="58"></rect><text class="b" x="290" y="150">ST-8</text><text class="m" x="290" y="168">A1 B1 C1, live matrix</text>
-<rect class="acc" x="418" y="130" width="128" height="58"></rect><text class="b" x="426" y="150">ST-9</text><text class="m" x="426" y="168">Docs, audit, delivery</text>
-<rect class="sec" x="554" y="130" width="156" height="58"></rect><text class="b" x="562" y="150">Final gate run</text><text class="m" x="562" y="168">six gates, exit 0</text>
-</g>
-<path class="ln" d="M138 49 L146 49"></path><path class="ln" d="M274 49 L282 49"></path><path class="ln" d="M410 49 L418 49"></path><path class="ln" d="M546 49 L554 49"></path>
-<path class="ln" d="M632 78 L632 104 L74 104 L74 130"></path>
-<path class="ln" d="M138 159 L146 159"></path><path class="ln" d="M274 159 L282 159"></path><path class="ln" d="M410 159 L418 159"></path><path class="ln" d="M546 159 L554 159"></path>
-<text class="m" x="10" y="220">After every ST: test-gate must exit 0 before the step is marked done.</text>
-<text class="m" x="10" y="238">Purple: all six gates run together at the end.</text>
-</svg>
-<figcaption>All nine STs are complete. The plan is <code>Docs/agent-harness-devcontainer-plan.md</code>.</figcaption>
-</figure>
+<div class="note" id="status-banner"><b>Recorded state (verified on 2026-12-09, re-check before relying on it).</b>
+<ul>
+<li>All six gates exit 0. test-gate: <code>267 passed, 10 deselected, 75 warnings in 38.40s</code>; ruff 0.17.6: <code>All checks passed!</code>; scan_secrets, project-audit (8 PASS), git-hygiene and the Containerfile lint all report OK. Details in <a href="#s9">section 9</a>.</li>
+<li>The 10 deselected tests are the <code>live</code> tests; they need a running model and are not part of the gate.</li>
+<li><code>.env</code> is still the placeholder <code>local</code> profile (<code>MODEL_NAME=changeme-model-name</code>, host <code>host.containers.internal:9931</code>) and is git-ignored.</li>
+<li><b>Commit state.</b> The assistant never ran <code>git commit</code> or <code>git push</code>. The user committed and pushed: <code>main</code> equals <code>origin/main</code> at <code>ed5473a</code> ("update", 169 tracked files; the previous commit was <code>e6c3fbd</code> with 167). That commit already contains an earlier, broken copy of this HTML file (SVG diagrams clipped). The rebuilt file is a working-tree change until the user commits it again.</li>
+<li>Air-gap drill = scenario lab <b>A1</b> (profile <code>local</code>); <b>B1</b> = <code>hosted</code>; <b>C1</b> = <code>watsonx</code>. Only <code>local</code> on Ollama <code>granite4.2:latest</code> was run against a real model.</li>
+</ul></div>
 
-<h2>2. Gate checkpoints and exit conditions</h2>
+<nav class="toc" aria-label="Table of contents">
+<b>Contents</b>
+<ol>
+<li><a href="#s1">How to read this document</a>
+ <ol><li><a href="#s1-1">Module card template</a></li><li><a href="#s1-2">Conventions and evidence levels</a></li></ol></li>
+<li><a href="#s2">The nine-step pipeline (ST-1 to ST-9)</a>
+ <ol><li><a href="#s2-1">Pipeline flowchart</a></li><li><a href="#s2-2">ST-1 Discovery spike</a></li><li><a href="#s2-3">ST-2 Scaffold and hygiene</a></li><li><a href="#s2-4">ST-3 Dev container</a></li><li><a href="#s2-5">ST-4 Harness core</a></li><li><a href="#s2-6">ST-5 Scenarios and profiles</a></li><li><a href="#s2-7">ST-6 Labs 0-3</a></li><li><a href="#s2-8">ST-7 Labs 4-6</a></li><li><a href="#s2-9">ST-8 Scenario labs, live matrix</a></li><li><a href="#s2-10">ST-9 Docs, audit, delivery</a></li></ol></li>
+<li><a href="#s3">Quality gates: composition and contract</a>
+ <ol><li><a href="#s3-1">Gate sequence flowchart</a></li><li><a href="#s3-2">Exit-code contract</a></li></ol></li>
+<li><a href="#g1">Gate 1: test-gate</a></li>
+<li><a href="#g2">Gate 2: ruff</a></li>
+<li><a href="#g3">Gate 3: scan_secrets</a></li>
+<li><a href="#g4">Gate 4: project-audit</a></li>
+<li><a href="#g5">Gate 5: git-hygiene</a></li>
+<li><a href="#g6">Gate 6: Containerfile lint</a></li>
+<li><a href="#s4">Test architecture and metrics</a></li>
+<li><a href="#s5">Lab progression and the live matrix</a>
+ <ol><li><a href="#s5-1">Profile guard</a></li><li><a href="#s5-2">Live matrix module</a></li><li><a href="#s5-3">A1, B1, C1 cards</a></li><li><a href="#s5-4">Measured runs</a></li></ol></li>
+<li><a href="#s6">Data flow: input/ to output/</a></li>
+<li><a href="#s7">Dev-container deployment flow</a></li>
+<li><a href="#s8">Procedure for a live run</a></li>
+<li><a href="#s9">Status verification checklist</a></li>
+<li><a href="#s10">Open items and limits</a></li>
+<li><a href="#s11">Cross-reference index</a></li>
+</ol>
+</nav>
+
+<h2 id="s1">1. How to read this document</h2>
+<h3 id="s1-1">1.1 Module card template</h3>
+<p>Every pipeline step, gate and runtime module is documented with the same seven fields, so two modules can be compared line by line.</p>
 <table>
-<tr><th>Gate</th><th>Command</th><th>Exit 0</th><th>Non-zero</th></tr>
-<tr><td>test-gate</td><td><code>bash .bob/skills/test-gate/scripts/run_tests.sh .</code></td><td>Tests pass and every module has a test file</td><td>1: failures or <code>UNTESTED:</code> module. 2: no runner or tests found</td></tr>
-<tr><td>ruff</td><td><code>.venv/bin/ruff check .</code></td><td>No violations</td><td>Violations</td></tr>
-<tr><td>scan_secrets</td><td><code>bash .bob/skills/secure-config/scripts/scan_secrets.sh .</code></td><td>No hard-coded secrets</td><td>1: findings</td></tr>
-<tr><td>project-audit</td><td><code>bash .bob/skills/project-audit/scripts/audit.sh .</code></td><td><code>AUDIT PASSED</code></td><td>1: <code>AUDIT FAILED</code></td></tr>
-<tr><td>git-hygiene</td><td><code>bash .bob/skills/git-hygiene/scripts/ensure_gitignore.sh --check .</code></td><td>All canonical entries present</td><td>1: entries missing (nothing is changed)</td></tr>
-<tr><td>Containerfile lint</td><td><code>bash .bob/skills/container-images/scripts/lint_containerfile.sh .devcontainer/Containerfile</code></td><td>No failures (warnings allowed)</td><td>1: failure rule hit</td></tr>
+<tr><th>Field</th><th>Question it answers</th></tr>
+<tr><td>Purpose</td><td>Why the module exists; what it protects.</td></tr>
+<tr><td>Inputs</td><td>Files, arguments, environment variables and tools it reads.</td></tr>
+<tr><td>Outputs</td><td>What it prints, writes and returns (including the exit code).</td></tr>
+<tr><td>Dependencies</td><td>What must exist or run first; external commands.</td></tr>
+<tr><td>Success criteria</td><td>The exact condition for exit 0, with the evidence recorded.</td></tr>
+<tr><td>Failure behaviour</td><td>Non-zero exit codes and what they mean (gates only).</td></tr>
+<tr><td>Integration points</td><td>Which other modules call it, are called by it, or share its data; links to the related sections.</td></tr>
 </table>
-<div class="note">Run each gate as its own command and read its own exit code. Looping over command strings in zsh failed with exit 127, and piping to <code>tail</code> hides the exit code.</div>
 
-<h2>3. Test metrics</h2>
-<table>
-<tr><th>Metric</th><th>Value</th></tr>
-<tr><td>Default test run</td><td><code>267 passed, 10 deselected</code></td></tr>
-<tr><td>Deselected</td><td>10 tests marked <code>live</code> (7 from Labs 0-6, 3 from A1, B1, C1). pytest config: <code>addopts = "-m 'not live' --import-mode=importlib"</code></td></tr>
-<tr><td>test-gate final line</td><td><code>OK: tests pass and every module has a test</code></td></tr>
-<tr><td>project-audit</td><td>8 PASS lines</td></tr>
-<tr><td>Relative links</td><td>28 links in 8 files, 3 with anchors, 0 broken</td></tr>
-<tr><td>Live matrix (real, Ollama <code>granite4.2:latest</code>)</td><td>7 passed in 183 s (Labs 0, 1, 2, 3, A1, 4, 6); Lab 5 run separately</td></tr>
-</table>
-<p class="muted">The 267 figure comes from the most recent gate run. Re-run the gate to confirm it on your machine.</p>
-
-<h3>Dry-run measurements (single runs, anecdotes only)</h3>
-<table>
-<tr><th>Run</th><th>Model calls</th><th>Tool calls</th><th>Tokens</th><th>Time</th></tr>
-<tr><td>B1, granite4.2</td><td>2</td><td>1</td><td>1511 (1223 in, 288 out)</td><td>12.2 s</td></tr>
-<tr><td>B1, llama3.2</td><td>-</td><td>-</td><td>832 (798 in, 34 out)</td><td>2.5 s</td></tr>
-<tr><td>A1 on local</td><td>2</td><td>1</td><td>1,354 (1,226 in, 128 out)</td><td>9.3 s, blocked list empty</td></tr>
-</table>
-<p class="muted">The run receipt reports tokens, not money (ADR 61).</p>
-
-<h2>4. Lab progression: A1, B1, C1</h2>
-<figure>
-<svg role="img" aria-label="Lab progression">
-<rect class="acc" x="10" y="20" width="210" height="100"></rect><text class="b" x="20" y="42">A1 - local</text><text class="m" x="20" y="62">Air-gap drill, Lab 1 task</text><text class="m" x="20" y="80">Real run on Ollama</text><text class="m" x="20" y="98">Guard records blocked hosts</text>
-<rect class="acc" x="255" y="20" width="210" height="100"></rect><text class="b" x="265" y="42">B1 - hosted</text><text class="m" x="265" y="62">Cost lens, two models</text><text class="m" x="265" y="80">Offline tests plus dry run</text><text class="m" x="265" y="98">Not run against a hosted API</text>
-<rect class="acc" x="500" y="20" width="210" height="100"></rect><text class="b" x="510" y="42">C1 - watsonx</text><text class="m" x="510" y="62">Governed agent, audit trail</text><text class="m" x="510" y="80">Offline tests plus dry run</text><text class="m" x="510" y="98">Not run against watsonx.ai</text>
-<path class="ln" d="M220 70 L255 70"></path><path class="ln" d="M465 70 L500 70"></path>
-</svg>
-<figcaption>B1 and C1 ran only as <code>--any-profile</code> dry runs on Ollama. Langfuse was never connected.</figcaption>
-</figure>
-<p>Each lab writes its result to <code>output/</code> with a <code>YYYYmmdd_HHMMSS_</code> prefix (for example a lab A1 air-gap report, a B1 cost-lens file and a C1 audit trail for approve and deny). Run labs with <code>scripts/run-lab.sh A1|B1|C1</code>. The matrix is <code>scripts/live-matrix.sh</code>, with <code>--all</code> to include Labs 4 and 6.</p>
-
-<h2>5. Status verification checklist</h2>
-<p>State recorded at the end of the last working session. Re-check each item before relying on it.</p>
-<table>
-<tr><th>Check</th><th>Recorded state</th><th>How to verify</th></tr>
-<tr><td>Processes running</td><td>None. Registry :8001, provider :8002, consumer :7860 all <code>down</code></td><td><code>pgrep -fl cuga</code>; <code>scripts/a2a.sh status</code></td></tr>
-<tr><td>Placeholder restoration</td><td><code>.env</code> equals the placeholder: <code>HARNESS_PROFILE=local</code>, <code>MODEL_NAME=changeme-model-name</code>, host <code>host.containers.internal:9931</code></td><td><code>grep MODEL_NAME .env</code></td></tr>
-<tr><td><code>.env</code> not tracked</td><td>Git-ignored</td><td><code>git check-ignore .env</code></td></tr>
-<tr><td>Commit state</td><td>Tree clean, <code>main</code> in sync with <code>origin/main</code> at <code>e6c3fbd</code> ("update"). You committed and pushed it, not the assistant.</td><td><code>git status -sb</code>; <code>git log -1</code></td></tr>
-<tr><td>Tracked files</td><td>167, including the 15 ST-8/ST-9 files</td><td><code>git ls-files | wc -l</code></td></tr>
-</table>
-<ul class="check">
-<li>Run the six gates one by one; each exits 0</li>
-<li><code>git status --short</code> prints nothing</li>
-<li><code>scripts/a2a.sh status</code> shows all three ports down</li>
-<li><code>grep MODEL_NAME .env</code> shows <code>changeme-model-name</code></li>
-<li>No output files with real keys in <code>output/</code> before sharing the folder</li>
+<h3 id="s1-2">1.2 Conventions and evidence levels</h3>
+<ul>
+<li><span class="tag">verified</span> run for real this session or recorded in the plan with a result. <span class="tag">offline</span> covered by unit tests only. <span class="tag">unverified</span> not run.</li>
+<li>Code blocks are verbatim excerpts. The line above each block gives the file and line range. They are HTML-escaped only.</li>
+<li>Commands are run one gate per call, from the project root. Looping over command strings in zsh failed with exit 127, and piping a gate to <code>tail</code> hides its exit code.</li>
+<li>The profile names are <code>local</code>, <code>hosted</code> and <code>watsonx</code>. The scenario labs are A1 (<code>local</code>), B1 (<code>hosted</code>) and C1 (<code>watsonx</code>).</li>
 </ul>
+<div class="warn"><b>Corrections to earlier pages.</b> The two earlier chat pages said every gate uses <code>set -uo pipefail</code>. That is wrong for <code>ensure_gitignore.sh</code>, which uses <code>set -euo pipefail</code>. They also listed <code>lint_containerfile.sh</code> as exiting only 0 or 1; it exits 2 when the file is not found (line 7 of the script). Both are corrected in <a href="#s3-2">section 3.2</a>.</div>
 
-<h2>6. Procedure for a live run</h2>
+<h2 id="s2">2. The nine-step pipeline (ST-1 to ST-9)</h2>
+<p>The work was split into nine sub-tasks (ST). Each ST ran alone, was gated, and was reviewed by the user before the next one started. The source of truth is <a href="agent-harness-devcontainer-plan.md">agent-harness-devcontainer-plan.md</a>, section "Sub-tasks".</p>
+
+<h3 id="s2-1">2.1 Pipeline flowchart</h3>
+<figure>
+<svg class="diagram" viewBox="0 0 880 330" role="img" aria-labelledby="t21 d21"><defs><marker id="arr1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#57606a"></path></marker></defs>
+<title id="t21">Nine-step pipeline</title><desc id="d21">ST-1 to ST-5 on the first row, ST-6 to ST-9 and the final gate run on the second row. A connector leads from ST-5 to ST-6.</desc>
+<rect class="box" x="10" y="20" width="150" height="62"/><text class="b" x="20" y="42">ST-1</text><text class="m" x="20" y="60">Discovery spike</text>
+<rect class="box" x="185" y="20" width="150" height="62"/><text class="b" x="195" y="42">ST-2</text><text class="m" x="195" y="60">Scaffold, hygiene</text>
+<rect class="box" x="360" y="20" width="150" height="62"/><text class="b" x="370" y="42">ST-3</text><text class="m" x="370" y="60">Dev container</text>
+<rect class="box" x="535" y="20" width="150" height="62"/><text class="b" x="545" y="42">ST-4</text><text class="m" x="545" y="60">Harness core</text>
+<rect class="box" x="710" y="20" width="160" height="62"/><text class="b" x="720" y="42">ST-5</text><text class="m" x="720" y="60">Scenarios, profiles</text>
+<path class="ln" marker-end="url(#arr1)" d="M160 51 L185 51"/><path class="ln" marker-end="url(#arr1)" d="M335 51 L360 51"/><path class="ln" marker-end="url(#arr1)" d="M510 51 L535 51"/><path class="ln" marker-end="url(#arr1)" d="M685 51 L710 51"/>
+<path class="ln" marker-end="url(#arr1)" d="M790 82 L790 108 L85 108 L85 140"/>
+<rect class="box" x="10" y="140" width="150" height="62"/><text class="b" x="20" y="162">ST-6</text><text class="m" x="20" y="180">Labs 0-3</text>
+<rect class="box" x="185" y="140" width="150" height="62"/><text class="b" x="195" y="162">ST-7</text><text class="m" x="195" y="180">Labs 4-6</text>
+<rect class="acc" x="360" y="140" width="150" height="62"/><text class="b" x="370" y="162">ST-8</text><text class="m" x="370" y="180">A1, B1, C1, live matrix</text>
+<rect class="acc" x="535" y="140" width="150" height="62"/><text class="b" x="545" y="162">ST-9</text><text class="m" x="545" y="180">Docs, audit, delivery</text>
+<rect class="sec" x="710" y="140" width="160" height="62"/><text class="b" x="720" y="162">Final gate run</text><text class="m" x="720" y="180">six gates, each exit 0</text>
+<path class="ln" marker-end="url(#arr1)" d="M160 171 L185 171"/><path class="ln" marker-end="url(#arr1)" d="M335 171 L360 171"/><path class="ln" marker-end="url(#arr1)" d="M510 171 L535 171"/><path class="ln" marker-end="url(#arr1)" d="M685 171 L710 171"/>
+<rect class="grp" x="10" y="232" width="860" height="84"/>
+<text class="b" x="22" y="252">Rule for every box</text>
+<text class="m" x="22" y="272">1. Run the ST alone, then run the gates that apply (test-gate always). 2. Fix and re-run until exit 0.</text>
+<text class="m" x="22" y="290">3. Write the result and hand-off notes into the plan. 4. The user reviews before the next ST starts.</text>
+<text class="m" x="22" y="308">Blue boxes: scenario labs and delivery. Purple: all six gates together (section 3).</text>
+</svg>
+<figcaption>Figure 1. Sequence of the nine sub-tasks. The connector from ST-5 to ST-6 only continues the reading order; ST-6 depends on ST-4 and ST-5, not on a separate hand-over.</figcaption>
+</figure>
+
+<h3>2.1.1 Per-step decision loop</h3>
+<figure>
+<svg class="diagram" viewBox="0 0 880 250" role="img" aria-labelledby="t211 d211"><defs><marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#57606a"></path></marker></defs>
+<title id="t211">Decision loop applied after every sub-task</title><desc id="d211">Implement, run the gates, decide on exit code zero, then mark done or fix and repeat.</desc>
+<rect class="box" x="10" y="95" width="140" height="56"/><text class="b" x="20" y="117">Implement ST</text><text class="m" x="20" y="135">code, tests, docs</text>
+<rect class="box" x="190" y="95" width="150" height="56"/><text class="b" x="200" y="117">Run gates</text><text class="m" x="200" y="135">one command each</text>
+<polygon class="dec" points="470,70 570,123 470,176 370,123"/><text class="b" x="470" y="119" text-anchor="middle">all exit 0?</text><text class="m" x="470" y="135" text-anchor="middle">read each code</text>
+<rect class="acc" x="620" y="30" width="250" height="56"/><text class="b" x="630" y="52">Mark ST done in the plan</text><text class="m" x="630" y="70">status, gates, hand-off notes</text>
+<rect class="bad" x="620" y="160" width="250" height="56"/><text class="b" x="630" y="182">Fix the cause, not the gate</text><text class="m" x="630" y="200">no weakened checks, no skipped tests</text>
+<path class="ln" marker-end="url(#arr2)" d="M150 123 L190 123"/><path class="ln" marker-end="url(#arr2)" d="M340 123 L370 123"/>
+<path class="ln" marker-end="url(#arr2)" d="M570 123 L595 123 L595 58 L620 58"/><text class="m" x="600" y="52">yes</text>
+<path class="ln" marker-end="url(#arr2)" d="M570 123 L595 123 L595 188 L620 188"/><text class="m" x="600" y="212">no</text>
+<path class="dash" d="M745 216 L745 238 L80 238 L80 151"/><text class="m" x="300" y="232">re-run the gates</text>
+</svg>
+<figcaption>Figure 2. Decision point after every ST. "Fix the cause" is an instruction in the project rules: a gate is never made to pass by editing the gate, except where the user reviewed the change (open item in <a href="#s10">section 10</a>).</figcaption>
+</figure>
+
+<h3 id="s2-2">2.2 ST-1 Discovery spike</h3>
+<dl class="spec">
+<dt>Purpose</dt><dd>Replace assumptions with verified facts before any code is written.</dd>
+<dt>Inputs</dt><dd>Upstream <code>cuga-agent</code> <code>pyproject.toml</code>, configuration guide and A2A example scripts; a throwaway container for <code>uv sync</code>; <code>lsof -i :8080 -i :9931</code>.</dd>
+<dt>Outputs</dt><dd>The ADR table in <a href="Architecture.md">Architecture.md</a> (20 rows at the end of ST-1): <code>cuga==0.4.6</code>, Python 3.12, the CPU torch recipe (2.0 GB instead of 6.6 GB), llama.cpp port 9931, reachability of the host from a Podman container.</dd>
+<dt>Dependencies</dt><dd>None (first step). Needs a working Podman, Ollama and the user's llama.cpp.</dd>
+<dt>Success criteria</dt><dd>Every assumption of the plan is either verified or listed as unverified. Unverified at the end: llama.cpp tool-calling flags, Linux Docker reachability, non-root run. These were carried to ST-3 and ST-5.</dd>
+<dt>Gate record</dt><dd>No gate result is recorded in the plan for ST-1: it delivered findings, not code.</dd>
+<dt>Integration</dt><dd>Feeds the <code>pyproject.toml</code> recipe of ST-2, the Containerfile of ST-3 and the port choice in <code>.env.example</code>. Detail: ADR 1-4, 12, 16.</dd>
+</dl>
+
+<h3 id="s2-3">2.3 ST-2 Repo scaffold and hygiene</h3>
+<dl class="spec">
+<dt>Purpose</dt><dd>Comply with the project rules from the first file: layout, ignore rules, configuration template, lock file.</dd>
+<dt>Inputs</dt><dd>Plan section 4 (directory tree); skills <code>git-hygiene</code>, <code>project-docs</code>, <code>project-lifecycle-scripts</code>, <code>io-folders</code>, <code>python-env</code>, <code>secure-config</code>.</dd>
+<dt>Outputs</dt><dd><code>.gitignore</code>, <code>.env.example</code>, <code>pyproject.toml</code> and <code>uv.lock</code> (300 packages; a <code>.venv</code> of 1.8 GB), <code>input/</code> and <code>output/</code> with <code>.gitkeep</code>, README and Docs skeletons, <code>scripts/</code>.</dd>
+<dt>Dependencies</dt><dd>ST-1 findings; <code>uv</code>.</dd>
+<dt>Success criteria</dt><dd>Recorded: test-gate exit 0 (10 tests), <code>scan_secrets.sh</code> clean, <code>git-hygiene --check</code> OK, project-audit PASSED.</dd>
+<dt>Integration</dt><dd>Creates the files that gates 3, 4 and 5 later inspect. <code>tests/unit/test_scaffold.py</code> guards the layout, the <code>.env.example</code> keys and the executable bits.</dd>
+</dl>
+
+<h3 id="s2-4">2.4 ST-3 Dev container</h3>
+<dl class="spec">
+<dt>Purpose</dt><dd>One image and one configuration for every scenario; profile differences stay in <code>.env</code>.</dd>
+<dt>Inputs</dt><dd><code>.devcontainer/Containerfile</code>, <code>devcontainer.json</code>, <code>post-create.sh</code>, <code>.env</code>, <code>uv.lock</code>.</dd>
+<dt>Outputs</dt><dd>A 289 MB image (digest-pinned base, non-root user 1000, HEALTHCHECK) and a named volume <code>agent-harness-venv</code> (2.1 GB; first sync 30 s, re-run 0 s). Detail in <a href="#s7">section 7</a>.</dd>
+<dt>Dependencies</dt><dd>Podman or Docker; ST-2 lock file.</dd>
+<dt>Success criteria</dt><dd>Recorded: test-gate exit 0 (27 tests), Containerfile lint OK without warnings, scan clean, audit PASSED, ruff clean, <code>devcontainer up</code> succeeded with Podman. Inside the container: non-root, tests pass, <code>torch 2.15.0+cpu</code>, host ports answer HTTP 200 through <code>host.containers.internal:9931</code> and <code>host.docker.internal:11434</code>.</dd>
+<dt>Integration</dt><dd>Gate 6 lints the Containerfile. <code>tests/unit/test_devcontainer.py</code> asserts the same policy. Not verified: the VS Code extension flow, Linux Docker <code>host-gateway</code>, true rootless Podman, amd64 build.</dd>
+</dl>
+
+<h3 id="s2-5">2.5 ST-4 Harness core</h3>
+<dl class="spec">
+<dt>Purpose</dt><dd>The shared library every lab uses, kept free of lab code so it is testable offline.</dd>
+<dt>Inputs</dt><dd>Settings from <code>.env</code> and the process environment.</dd>
+<dt>Outputs</dt><dd><code>src/harness_core/</code>: <code>config</code>, <code>backend</code> (protocol and registry), <code>preflight</code>, <code>llm_client</code> (standard library only), <code>fake_llm</code>, <code>io_utils</code>, <code>cuga_factory</code>.</dd>
+<dt>Dependencies</dt><dd>ST-2 scaffold. CUGA is imported lazily, so the core is importable without it.</dd>
+<dt>Success criteria</dt><dd>Recorded: 86 tests pass; test-gate, ruff, scan, audit and gitignore check all clean. Test file names must match module names, because test-gate is name-based (<a href="#g1">gate 1</a>).</dd>
+<dt>Integration</dt><dd>Import direction (core never imports labs or scenarios) is enforced by <code>tests/contract/test_import_direction.py</code> (ADR 26). <code>io_utils</code> implements the input/output rules (<a href="#s6">section 6</a>).</dd>
+</dl>
+
+<h3 id="s2-6">2.6 ST-5 Scenario folders and profile switching</h3>
+<dl class="spec">
+<dt>Purpose</dt><dd>Make <code>local</code>, <code>hosted</code> and <code>watsonx</code> interchangeable behind one contract.</dd>
+<dt>Inputs</dt><dd><code>scenarios/&lt;profile&gt;/{scenario.toml, .env.template, provider.py}</code>, <code>scenarios/shared.env.template</code>, the current <code>.env</code>.</dd>
+<dt>Outputs</dt><dd><code>scripts/use-profile.sh</code> (writes <code>.env</code>, keeps values already filled in, runs a smoke test unless <code>--no-smoke</code>) and <code>scripts/smoke_llm.sh</code>; core modules <code>profile_env.py</code> and <code>smoke.py</code>.</dd>
+<dt>Dependencies</dt><dd>ST-4 (<code>BackendProvider</code> protocol, preflight).</dd>
+<dt>Success criteria</dt><dd>Recorded: 156 tests pass; gates clean. Smoke test verified live on Ollama on the host and inside the dev-container image. <b>Not verified:</b> hosted (no key) and watsonx (no account), offline tests only.</dd>
+<dt>Integration</dt><dd>Contract tests in <code>tests/contract/test_scenario_contract.py</code>. <code>post-create.sh</code> calls <code>use-profile.sh --no-smoke</code> on first creation. The live matrix reads <code>HARNESS_PROFILE</code> from <code>.env</code> (<a href="#s5-2">section 5.2</a>). ADR 31-37.</dd>
+</dl>
+
+<h3 id="s2-7">2.7 ST-6 Labs 0-3</h3>
+<dl class="spec">
+<dt>Purpose</dt><dd>Teach the harness step by step: plain loop (0), first agent (1), guardrails and human approval (2), observability (3).</dd>
+<dt>Inputs</dt><dd>The active profile; <code>demo_tools</code>; <code>FakeLLM</code> for offline tests.</dd>
+<dt>Outputs</dt><dd>Four lab folders with <code>README.md</code>, <code>lab.py</code>, <code>test_lab.py</code>; <code>lab_support.py</code>; <code>scripts/run-lab.sh</code>. Lab 3 saves a receipt and trajectory report to <code>output/</code>.</dd>
+<dt>Dependencies</dt><dd>ST-4 and ST-5.</dd>
+<dt>Success criteria</dt><dd>Recorded: 193 offline tests pass. Live on Ollama <code>granite4.2:latest</code>: the four live tests passed twice in a row.</dd>
+<dt>Integration</dt><dd>Labs 0-3 are always part of the live matrix. Findings ADR 38-45.</dd>
+</dl>
+
+<h3 id="s2-8">2.8 ST-7 Labs 4-6</h3>
+<dl class="spec">
+<dt>Purpose</dt><dd>Supervisor with two specialists (4), three-process A2A (5), knowledge over <code>input/</code> (6).</dd>
+<dt>Inputs</dt><dd><code>GATEWAY_TOKEN</code>, ports 8001, 8002 and 7860, documents in <code>input/</code> (recursive, with a bundled <code>sample/</code> fallback).</dd>
+<dt>Outputs</dt><dd>Labs 4-6, <code>scripts/a2a.sh start|stop|status</code>, <code>a2a_demo.py</code>, lab YAML files; Lab 6 saves its answer to <code>output/</code>.</dd>
+<dt>Dependencies</dt><dd>ST-6 helpers (<code>run</code>, <code>ISOLATED_POLICIES</code>, <code>demo_tools</code>). Lab 6 needs internet once to download its embedding model (ADR 55).</dd>
+<dt>Success criteria</dt><dd>Live on Ollama: Lab 4 about 80 s, Lab 5 about 68 s (direct and through the consumer, clean stop), Lab 6 about 50 s. The first Lab 6 pass was vacuous (weak assertions); the live test now asserts a numbered source.</dd>
+<dt>Integration</dt><dd>Lab 5 is run by hand and is not part of <code>live-matrix.sh</code>; Labs 4 and 6 are added by <code>--all</code>. Not covered by an offline test: a real <code>a2a.sh start/stop</code> cycle.</dd>
+</dl>
+
+<h3 id="s2-9">2.9 ST-8 Scenario labs and live matrix</h3>
+<dl class="spec">
+<dt>Purpose</dt><dd>One lab per profile, plus a repeatable way to run the real-model checks and keep the evidence.</dd>
+<dt>Inputs</dt><dd><code>HARNESS_PROFILE</code>; optional <code>MODEL_NAME_B</code> (B1) and <code>APPROVER_NAME</code> (C1).</dd>
+<dt>Outputs</dt><dd><code>labs/scenario-labs/{A1-airgap-drill, B1-cost-lens, C1-governed-agent}</code>; <code>src/harness_core/airgap.py</code>; <code>require_profile</code> in <code>lab_support.py</code>; <code>scripts/live-matrix.sh</code>; reports in <code>output/</code>.</dd>
+<dt>Dependencies</dt><dd>ST-6 and ST-7 helpers.</dd>
+<dt>Success criteria</dt><dd>Real, profile <code>local</code>: <code>live-matrix.sh --all</code> 7 of 7 passed in 183 s. Dry runs only (<code>--any-profile</code> on Ollama): B1 and C1. <b>No hosted API and no watsonx were called; Langfuse was never connected.</b></dd>
+<dt>Integration</dt><dd>See <a href="#s5">section 5</a>. Findings ADR 58-63.</dd>
+</dl>
+
+<h3 id="s2-10">2.10 ST-9 Documentation, audit, delivery</h3>
+<dl class="spec">
+<dt>Purpose</dt><dd>Leave a project a newcomer can run and an auditor can check.</dd>
+<dt>Inputs</dt><dd>All earlier hand-off notes and the six gates.</dd>
+<dt>Outputs</dt><dd><code>README.md</code> (diagrams, License), <code>Docs/Quickstart.md</code>, <code>Docs/Architecture.md</code> (Mermaid flow, ADR 1-63), <code>Docs/troubleshooting.md</code>, <code>Docs/instructor-notes.md</code>.</dd>
+<dt>Dependencies</dt><dd>ST-1 to ST-8.</dd>
+<dt>Success criteria</dt><dd>test-gate exit 0, project-audit clean, executable bits on scripts. Not done by design: license decision (Apache-2.0 stays provisional), live run of hosted or watsonx, any run inside the dev container.</dd>
+<dt>Integration</dt><dd>Project-audit composes three of the other gates (<a href="#g4">gate 4</a>). The relative links in the docs are checked in <a href="#s9">section 9</a>.</dd>
+</dl>
+
+<h2 id="s3">3. Quality gates: composition and contract</h2>
+<p>There are six gates. They are independent commands and can run in any order; the order below is the one used in every report. Gate 4 (project-audit) re-runs gates 3 and 5 and, for a root-level container file, gate 6, so those checks run twice by design.</p>
+
+<h3 id="s3-1">3.1 Gate sequence flowchart</h3>
+<figure>
+<svg class="diagram" viewBox="0 0 880 340" role="img" aria-labelledby="t31 d31"><defs><marker id="arr3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#57606a"></path></marker></defs>
+<title id="t31">Gate sequence and final decision</title><desc id="d31">Six gates in two rows, then a decision on whether every exit code is zero.</desc>
+<rect class="sec" x="10" y="20" width="260" height="62"/><text class="b" x="20" y="42">1 test-gate</text><text class="m mono" x="20" y="60">run_tests.sh .</text>
+<rect class="sec" x="310" y="20" width="260" height="62"/><text class="b" x="320" y="42">2 ruff</text><text class="m mono" x="320" y="60">.venv/bin/ruff check .</text>
+<rect class="sec" x="610" y="20" width="260" height="62"/><text class="b" x="620" y="42">3 scan_secrets</text><text class="m mono" x="620" y="60">scan_secrets.sh .</text>
+<path class="ln" marker-end="url(#arr3)" d="M270 51 L310 51"/><path class="ln" marker-end="url(#arr3)" d="M570 51 L610 51"/>
+<path class="ln" marker-end="url(#arr3)" d="M740 82 L740 106 L140 106 L140 130"/>
+<rect class="acc" x="10" y="130" width="260" height="62"/><text class="b" x="20" y="152">4 project-audit</text><text class="m mono" x="20" y="170">audit.sh .</text>
+<rect class="acc" x="310" y="130" width="260" height="62"/><text class="b" x="320" y="152">5 git-hygiene</text><text class="m mono" x="320" y="170">ensure_gitignore.sh --check .</text>
+<rect class="acc" x="610" y="130" width="260" height="62"/><text class="b" x="620" y="152">6 Containerfile lint</text><text class="m mono" x="620" y="170">lint_containerfile.sh &lt;file&gt;</text>
+<path class="ln" marker-end="url(#arr3)" d="M270 161 L310 161"/><path class="ln" marker-end="url(#arr3)" d="M570 161 L610 161"/>
+<path class="ln" marker-end="url(#arr3)" d="M740 192 L740 214 L440 214 L440 226"/>
+<polygon class="dec" points="440,226 560,266 440,306 320,266"/><text class="b" x="440" y="263" text-anchor="middle">six exit codes</text><text class="m" x="440" y="279" text-anchor="middle">all equal 0?</text>
+<rect class="acc" x="620" y="244" width="250" height="44"/><text class="b" x="630" y="264">Report the step as done</text><text class="m" x="630" y="280">quote each exit code</text>
+<rect class="bad" x="10" y="244" width="250" height="44"/><text class="b" x="20" y="264">Fix the cause</text><text class="m" x="20" y="280">then re-run the failing gate</text>
+<path class="ln" marker-end="url(#arr3)" d="M560 266 L620 266"/><text class="m" x="574" y="260">yes</text>
+<path class="ln" marker-end="url(#arr3)" d="M320 266 L260 266"/><text class="m" x="284" y="260">no</text>
+</svg>
+<figcaption>Figure 3. Gate sequence. The Containerfile lint takes <code>.devcontainer/Containerfile</code> as its argument because project-audit only looks for a <code>Containerfile</code> or <code>Dockerfile</code> in the project root.</figcaption>
+</figure>
+
+<h3 id="s3-2">3.2 Exit-code contract</h3>
+<table>
+<tr><th>Gate</th><th>Shell options</th><th>Exit 0</th><th>Exit 1</th><th>Exit 2</th></tr>
+<tr><td><a href="#g1">1 test-gate</a></td><td><code>set -uo pipefail</code></td><td>Tests pass and every module has a test file</td><td>Test failure, or a module without a test (<code>UNTESTED:</code>)</td><td>No runner or no tests found</td></tr>
+<tr><td><a href="#g2">2 ruff</a></td><td>external tool (ruff 0.17.6)</td><td>No violations</td><td>Violations found</td><td>Abnormal termination (ruff's own contract)</td></tr>
+<tr><td><a href="#g3">3 scan_secrets</a></td><td><code>set -uo pipefail</code></td><td>No findings</td><td>At least one finding</td><td>not used</td></tr>
+<tr><td><a href="#g4">4 project-audit</a></td><td><code>set -uo pipefail</code></td><td><code>AUDIT PASSED</code></td><td><code>AUDIT FAILED</code></td><td>not used</td></tr>
+<tr><td><a href="#g5">5 git-hygiene</a></td><td><code>set -euo pipefail</code></td><td>All required entries present (check mode), or entries were added (write mode)</td><td>Entries missing, <code>--check</code> only</td><td>not used</td></tr>
+<tr><td><a href="#g6">6 Containerfile lint</a></td><td><code>set -uo pipefail</code></td><td>No failure rule hit (warnings allowed)</td><td>A failure rule hit</td><td>File not found, or no argument</td></tr>
+</table>
+<div class="note">Gate 5 is the only gate that can change the repository. Without <code>--check</code> it appends missing entries to <code>.gitignore</code> and exits 0. Always pass <code>--check</code> when the gate is used as a test.</div>
+
+<h2 id="g1">Gate 1: test-gate</h2>
+<p><span class="tag">verified</span> <code>.bob/skills/test-gate/scripts/run_tests.sh</code></p>
+<dl class="spec">
+<dt>Purpose</dt><dd>Prove that the delivered code is unit tested twice over: the tests pass, and no Python module lacks a test file.</dd>
+<dt>Inputs</dt><dd>One optional argument, the project directory (default <code>.</code>). It reads the file tree and, for pytest, <code>pyproject.toml</code>: <code>testpaths = ["tests", "scenarios", "labs"]</code>, <code>pythonpath = ["src", "."]</code>, the <code>live</code> marker and <code>addopts = "-m 'not live' --import-mode=importlib"</code>.</dd>
+<dt>Outputs</dt><dd>The runner output, then <code>UNTESTED: &lt;path&gt;</code> lines, then one of <code>FAIL: tests failed</code>, <code>FAIL: add tests for the modules above</code> or <code>OK: tests pass and every module has a test</code>.</dd>
+<dt>Dependencies</dt><dd><code>bash</code>, <code>find</code>, <code>grep</code>; <code>.venv/bin/python</code> with pytest (falls back to <code>python3</code>, then to <code>unittest</code>). Needs the environment from <code>uv sync --frozen --group dev</code> (<a href="#s7">section 7</a>).</dd>
+<dt>Success criteria</dt><dd>Exit 0 only if the runner returns 0 <b>and</b> every non-test <code>*.py</code> outside the prune list has a matching <code>test_&lt;name&gt;.py</code> or <code>&lt;name&gt;_test.py</code> somewhere in the tree. Recorded: <code>267 passed, 10 deselected, 75 warnings in 38.40s</code>, then <code>OK: tests pass and every module has a test</code>, exit 0.</dd>
+<dt>Failure behaviour</dt><dd>Exit 1 for failing tests or an untested module (both are reported before exiting). Exit 2 if no runner or no tests exist.</dd>
+<dt>Integration</dt><dd>Run after every ST. Not called by project-audit (the audit says so in its last line). The 10 deselected tests are the <code>live</code> tests that <a href="#s5-2">live-matrix.sh</a> selects with <code>-m live</code>. Test file names must match module names because the check is by name only; a correctly named file passes even if it tests little, so it is a floor, not a coverage measure.</dd>
+</dl>
+
+<h4>Excerpt: runner selection</h4>
+<p class="muted small">Detection order: <code>tests/run_tests.sh</code>, <code>npm test</code>, <code>go test</code>, pytest or unittest when <code>test_*.py</code> or <code>*_test.py</code> exist, then bats. In this repository the pytest branch is taken.</p>
+<p class="src">.bob/skills/test-gate/scripts/run_tests.sh, lines 5-30 (verbatim)</p>
+<pre><code>set -uo pipefail
+DIR="${1:-.}"
+cd "$DIR"
+
+RC=0
+# Folders starting with _ are git-ignored reference material (for example _sources/), not delivered code.
+# NOTE: pipes end in `grep . &gt;/dev/null`, not `grep -q`: with pipefail, -q exits early and find dies of SIGPIPE.
+PRUNE=( -name node_modules -o -name .venv -o -name __pycache__ -o -name .git -o -name output -o -name input -o -name .bob -o -name .claude -o \( -type d -name '_*' \) -o -name .run )
+
+# ---- 1. Run tests ----
+RAN=0
+if [ -x tests/run_tests.sh ] || [ -f tests/run_tests.sh ]; then
+  echo "== tests/run_tests.sh"; bash tests/run_tests.sh; RC=$?; RAN=1
+elif [ -f package.json ] &amp;&amp; grep -q '"test"' package.json; then
+  echo "== npm test"; npm test --silent; RC=$?; RAN=1
+elif [ -f go.mod ]; then
+  echo "== go test"; go test ./...; RC=$?; RAN=1
+elif find . \( "${PRUNE[@]}" \) -prune -o \( -name 'test_*.py' -o -name '*_test.py' \) -print | grep . &gt;/dev/null; then
+  if [ -x .venv/bin/python ]; then PY=.venv/bin/python; else PY=python3; fi
+  if "$PY" -c 'import pytest' 2&gt;/dev/null; then echo "== pytest"; "$PY" -m pytest -q; RC=$?
+  else echo "== unittest"; "$PY" -m unittest discover -v; RC=$?; fi
+  RAN=1
+elif find . \( "${PRUNE[@]}" \) -prune -o -name '*.bats' -print | grep . &gt;/dev/null &amp;&amp; command -v bats &gt;/dev/null; then
+  echo "== bats"; bats -r .; RC=$?; RAN=1
+fi
+if [ "$RAN" -eq 0 ]; then echo "No test runner or tests found"; exit 2; fi</code></pre>
+<h4>Excerpt: untested-module check and final decision</h4>
+<p class="src">.bob/skills/test-gate/scripts/run_tests.sh, lines 32-44 (verbatim)</p>
+<pre><code># ---- 2. Untested Python modules (name-based heuristic) ----
+MISSING=0
+while IFS= read -r src; do
+  base="$(basename "$src" .py)"
+  case "$base" in __init__|test_*|*_test|conftest|setup) continue;; esac
+  if ! find . \( "${PRUNE[@]}" \) -prune -o \( -name "test_${base}.py" -o -name "${base}_test.py" \) -print | grep . &gt;/dev/null; then
+    echo "UNTESTED: $src"; MISSING=1
+  fi
+done &lt; &lt;(find . \( "${PRUNE[@]}" \) -prune -o -name '*.py' -print)
+
+[ "$RC" -ne 0 ] &amp;&amp; { echo "FAIL: tests failed"; exit 1; }
+[ "$MISSING" -ne 0 ] &amp;&amp; { echo "FAIL: add tests for the modules above"; exit 1; }
+echo "OK: tests pass and every module has a test"</code></pre>
+<p><b>Why <code>grep . &gt;/dev/null</code> and not <code>grep -q</code>:</b> the comment on line 11 explains that with <code>pipefail</code>, <code>-q</code> exits at the first match, <code>find</code> then dies of SIGPIPE, and the pipeline reports failure. The ST-7 edit that added the <code>_*</code> and <code>.run</code> prune entries and this pattern is one of the two gate-script edits that still need the user's review (<a href="#s10">section 10</a>).</p>
+
+<figure>
+<svg class="diagram" viewBox="0 0 880 330" role="img" aria-labelledby="tg1 dg1"><defs><marker id="arr4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#57606a"></path></marker></defs>
+<title id="tg1">test-gate decision flow</title><desc id="dg1">Detect a runner, run it, check each module for a test file, then exit 0, 1 or 2.</desc>
+<rect class="box" x="10" y="20" width="170" height="52"/><text class="b" x="20" y="42">cd project dir</text><text class="m" x="20" y="60">RC=0, PRUNE list set</text>
+<polygon class="dec" points="290,10 400,46 290,82 180,46"/><text class="b" x="290" y="43" text-anchor="middle">runner found?</text><text class="m" x="290" y="58" text-anchor="middle">first match wins</text>
+<rect class="acc" x="470" y="20" width="200" height="52"/><text class="b" x="480" y="42">Run it (pytest here)</text><text class="m" x="480" y="60">RC = its exit code</text>
+<rect class="bad" x="720" y="20" width="150" height="52"/><text class="b" x="730" y="42">Exit 2</text><text class="m" x="730" y="60">no runner or tests</text>
+
+<path class="ln" marker-end="url(#arr4)" d="M400 46 L470 46"/><text class="m" x="418" y="40">yes</text>
+<path class="ln" marker-end="url(#arr4)" d="M290 82 L290 100 L795 100 L795 72"/><text class="m" x="320" y="94">no</text>
+<path class="ln" marker-end="url(#arr4)" d="M570 72 L570 130"/>
+<rect class="box" x="400" y="130" width="340" height="56"/><text class="b" x="410" y="152">For each *.py outside PRUNE</text><text class="m" x="410" y="170">skip __init__, test_*, *_test, conftest, setup</text>
+<polygon class="dec" points="570,206 680,244 570,282 460,244"/><text class="b" x="570" y="241" text-anchor="middle">test_&lt;name&gt;.py</text><text class="m" x="570" y="257" text-anchor="middle">found anywhere?</text>
+<path class="ln" marker-end="url(#arr4)" d="M570 186 L570 206"/>
+<rect class="bad" x="720" y="218" width="150" height="52"/><text class="b" x="730" y="240">UNTESTED: path</text><text class="m" x="730" y="258">MISSING=1</text>
+<path class="ln" marker-end="url(#arr4)" d="M680 244 L720 244"/><text class="m" x="688" y="238">no</text><path class="ln" marker-end="url(#arr4)" d="M795 270 L795 314 L200 314 L200 300"/><text class="m" x="420" y="308">loop continues; the verdict comes after the last module</text>
+<rect class="acc" x="10" y="218" width="380" height="82"/><text class="b" x="20" y="240">After the loop</text><text class="m" x="20" y="258">RC != 0 : FAIL tests failed, exit 1</text><text class="m" x="20" y="274">MISSING != 0 : FAIL add tests, exit 1</text><text class="m" x="20" y="290">otherwise : OK, exit 0</text>
+<path class="ln" marker-end="url(#arr4)" d="M460 244 L390 244"/><text class="m" x="414" y="238">yes</text>
+</svg>
+<figcaption>Figure 4. test-gate. Failures of both kinds are collected before the script decides, so one run reports every problem.</figcaption>
+</figure>
+
+<h2 id="g2">Gate 2: ruff</h2>
+<p><span class="tag">verified</span> There is no gate script: the gate is the command <code>.venv/bin/ruff check .</code>, and its exit code is ruff's.</p>
+<dl class="spec">
+<dt>Purpose</dt><dd>Static lint of every Python file, so syntax slips, unused imports and undefined names fail before a lab runs.</dd>
+<dt>Inputs</dt><dd>All Python files under the project root, and the <code>[tool.ruff]</code> table of <code>pyproject.toml</code>.</dd>
+<dt>Outputs</dt><dd>One diagnostic per violation, or <code>All checks passed!</code>.</dd>
+<dt>Dependencies</dt><dd>ruff from the <code>dev</code> dependency group (<code>ruff&gt;=0.6</code>; the installed version is 0.17.6). No <code>select</code> list is configured, so ruff's default rule set applies.</dd>
+<dt>Success criteria</dt><dd>Exit 0. Recorded: <code>All checks passed!</code>.</dd>
+<dt>Failure behaviour</dt><dd>Exit 1 when violations remain; exit 2 on abnormal termination.</dd>
+<dt>Integration</dt><dd>Independent of the other gates. <code>ruff check --fix</code> can remove an import that is only used for its side effect or in a string annotation; after any <code>--fix</code> run, re-run test-gate. Only <code>ruff check</code> is part of the gate; <code>ruff format --check</code> would reformat two files and is not enforced (plan, ST-3).</dd>
+</dl>
+<h4>Excerpt: where the gate gets its configuration</h4>
+<p class="src">pyproject.toml, lines 17-21 (verbatim)</p>
+<pre><code>[dependency-groups]
+dev = [
+    "pytest&gt;=8",
+    "ruff&gt;=0.6",
+]</code></pre>
+<p class="src">pyproject.toml, lines 36-49 (verbatim)</p>
+<pre><code>[tool.pytest.ini_options]
+# `src` for harness_core, `.` for scenarios and labs (import-direction rules are tested in tests/contract).
+pythonpath = ["src", "."]
+testpaths = ["tests", "scenarios", "labs"]
+markers = [
+    "live: needs a running LLM backend; opt-in with `-m live`",
+]
+addopts = "-m 'not live' --import-mode=importlib"
+# pytest-asyncio (pulled in by cuga) warns when this is unset
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"</code></pre>
+
+<h2 id="g3">Gate 3: scan_secrets</h2>
+<p><span class="tag">verified</span> <code>.bob/skills/secure-config/scripts/scan_secrets.sh</code></p>
+<dl class="spec">
+<dt>Purpose</dt><dd>Keep credentials, e-mail addresses and (optionally) URLs out of source code. Configuration belongs in <code>.env</code>, documented in <code>.env.example</code>.</dd>
+<dt>Inputs</dt><dd>Optional <code>--strict</code> and a project directory. It reads every text file except the excluded directories (<code>.git</code>, <code>node_modules</code>, <code>.venv</code>, <code>__pycache__</code>, <code>input</code>, <code>output</code>, <code>.bob</code>, <code>.claude</code>, <code>.run</code>, any <code>_*</code>) and the files <code>.env.example</code>, <code>*.lock</code>, <code>package-lock.json</code>.</dd>
+<dt>Outputs</dt><dd>For each scan with matches, a <code>[label]</code> block of file:line matches; then <code>OK: no hard-coded secrets found in &lt;dir&gt;</code> or <code>FAIL: move values to .env ...</code>. A missing <code>.env.example</code> prints a <code>WARN</code> line but does not fail.</dd>
+<dt>Dependencies</dt><dd><code>grep -rIE</code>, <code>sed</code>. No network.</dd>
+<dt>Success criteria</dt><dd>Exit 0 and no finding. Recorded: <code>OK: no hard-coded secrets found in .</code>. A reviewed line is suppressed by the marker <code>nosecret</code>; the repository uses it for two test fixtures and the public PyTorch index URL in <code>pyproject.toml</code>.</dd>
+<dt>Failure behaviour</dt><dd>Exit 1 on any unsuppressed finding.</dd>
+<dt>Integration</dt><dd>Called by project-audit as "no hard-coded secrets". The container policy of gate 6 has its own secret-in-<code>ENV</code> rule. <code>.env</code> itself is not scanned for values because it is git-ignored and absent from the repository. Without <code>--strict</code> the URL scan is off; in strict mode two variable-built <code>http://$APP_HOST:$APP_PORT</code> lines in <code>scripts/start.sh</code> are still flagged (plan, ST-2). They are not hard-coded.</dd>
+</dl>
+<h4>Excerpt: exclusions and the reporting helper</h4>
+<p class="src">.bob/skills/secure-config/scripts/scan_secrets.sh, lines 13-26 (verbatim)</p>
+<pre><code>EXCL=(--exclude-dir=.git --exclude-dir=node_modules --exclude-dir=.venv
+      --exclude-dir=__pycache__ --exclude-dir=input --exclude-dir=output
+      --exclude-dir=.bob --exclude-dir=.claude --exclude-dir=.run
+      --exclude-dir='_*'
+      --exclude=.env.example --exclude=*.lock --exclude=package-lock.json)
+
+FOUND=0
+report() { # $1 label, stdin = matches
+  local out
+  out="$(grep -v 'nosecret' || true)"
+  if [ -n "$out" ]; then
+    echo "[$1]"; echo "$out" | sed 's/^/  /'; FOUND=1
+  fi
+}</code></pre>
+<h4>Excerpt: the three default scans</h4>
+<p class="src">.bob/skills/secure-config/scripts/scan_secrets.sh, lines 28-41 (verbatim)</p>
+<pre><code># Quoted literal assigned to a secret-looking name (env references like ${X} are skipped).
+report "hard-coded credential" &lt; &lt;(grep -rIEin "${EXCL[@]}" \
+  "(api[_-]?key|secret|token|passwd|password)[[:space:]]*[:=][[:space:]]*[\"'][^\"'\$]{8,}[\"']" "$DIR" \
+  2&gt;/dev/null)
+
+# Well-known token shapes.
+report "token/private key" &lt; &lt;(grep -rIEn "${EXCL[@]}" \
+  'AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{36}|-----BEGIN [A-Z ]*PRIVATE KEY-----' "$DIR" \
+  2&gt;/dev/null)
+
+# E-mail addresses in non-markdown files (example.com/org ignored).
+report "hard-coded e-mail" &lt; &lt;(grep -rIEn "${EXCL[@]}" --exclude=*.md --exclude=LICENSE* \
+  '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}' "$DIR" \
+  2&gt;/dev/null | grep -Ev '@example\.(com|org)')</code></pre>
+<h4>Excerpt: strict mode, .env.example check, final exit</h4>
+<p class="src">.bob/skills/secure-config/scripts/scan_secrets.sh, lines 43-57 (verbatim)</p>
+<pre><code>if [ "$STRICT" -eq 1 ]; then
+  report "hard-coded URL" &lt; &lt;(grep -rIEn "${EXCL[@]}" \
+    --include=*.py --include=*.js --include=*.ts --include=*.tsx --include=*.jsx \
+    --include=*.java --include=*.go --include=*.rb --include=*.sh \
+    --include=*.yaml --include=*.yml --include=*.toml \
+    'https?://' "$DIR" 2&gt;/dev/null)
+fi
+
+if [ ! -f "$DIR/.env.example" ]; then
+  echo "WARN: no .env.example in $DIR (required when the app needs configuration)"
+fi
+
+if [ "$FOUND" -eq 0 ]; then echo "OK: no hard-coded secrets found in $DIR"; exit 0; fi
+echo "FAIL: move values to .env (and document them in .env.example), or mark reviewed lines with 'nosecret'"
+exit 1</code></pre>
+
+<h2 id="g4">Gate 4: project-audit</h2>
+<p><span class="tag">verified</span> <code>.bob/skills/project-audit/scripts/audit.sh</code></p>
+<dl class="spec">
+<dt>Purpose</dt><dd>One read-only compliance check that composes the other project skills and the document rules.</dd>
+<dt>Inputs</dt><dd>Optional project directory. It resolves its sibling skills from <code>$HERE/../..</code>, so it works from <code>.bob/skills</code> or <code>.claude/skills</code>.</dd>
+<dt>Outputs</dt><dd>One <code>PASS</code> or <code>FAIL</code> line per check (a failing check prints the sub-command's output indented), then <code>AUDIT PASSED</code> or <code>AUDIT FAILED</code> and a reminder that test-gate runs separately.</dd>
+<dt>Dependencies</dt><dd>Gate 5 (<code>ensure_gitignore.sh --check</code>), gate 3 (<code>scan_secrets.sh</code>) and, when a root <code>Containerfile</code> or <code>Dockerfile</code> exists, gate 6.</dd>
+<dt>Success criteria</dt><dd>Exit 0 and <code>AUDIT PASSED</code>. Recorded: 8 PASS lines (README present; License section in README; <code>Docs/Quickstart.md</code> present; <code>Docs/Architecture.md</code> present; documents live in <code>Docs/</code>; <code>.gitignore</code> policy; no hard-coded secrets; scripts are executable).</dd>
+<dt>Failure behaviour</dt><dd>Exit 1 if any check fails; every check still runs, so one run lists all failures.</dd>
+<dt>Integration</dt><dd>This repository's Containerfile is <code>.devcontainer/Containerfile</code>, so the audit's container check is skipped (no 9th line) and gate 6 is run separately. <code>docs_only_in_docs</code> allows only <code>README.md</code>, <code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>LICENSE.md</code> and <code>SKILL.md</code> as top-level documents. It only inspects the project root (<code>-maxdepth 1</code>); a document placed in a sub-folder other than <code>Docs/</code> is not detected.</dd>
+</dl>
+<h4>Excerpt: the <code>check</code> helper and the helper predicates</h4>
+<p class="src">.bob/skills/project-audit/scripts/audit.sh, lines 10-30 (verbatim)</p>
+<pre><code>FAIL=0
+check() { # $1 label, rest = command
+  local label="$1"; shift
+  if "$@" &gt;/tmp/audit_out.$$ 2&gt;&amp;1; then echo "PASS  $label"
+  else echo "FAIL  $label"; sed 's/^/        /' /tmp/audit_out.$$; FAIL=1; fi
+  rm -f /tmp/audit_out.$$
+}
+exists() { [ -e "$DIR/$1" ] || { echo "missing: $1"; return 1; }; }
+executable_scripts() {
+  local bad=0
+  for s in "$DIR"/scripts/*.sh; do [ -e "$s" ] || continue; [ -x "$s" ] || { echo "not executable: $s"; bad=1; }; done
+  return "$bad"
+}
+license_in_readme() { grep -qiE '^#{1,3} +licen[cs]e' "$DIR/README.md" 2&gt;/dev/null || { echo "README.md has no License section"; return 1; }; }
+docs_only_in_docs() {
+  local bad=0
+  while IFS= read -r f; do
+    case "$(basename "$f")" in README.md|AGENTS.md|CLAUDE.md|LICENSE.md|SKILL.md) ;; *) echo "document outside Docs/: $f"; bad=1;; esac
+  done &lt; &lt;(find "$DIR" -maxdepth 1 -type f \( -name '*.md' -o -name '*.docx' -o -name '*.pdf' \))
+  return "$bad"
+}</code></pre>
+<h4>Excerpt: the checks and the verdict</h4>
+<p class="src">.bob/skills/project-audit/scripts/audit.sh, lines 32-47 (verbatim)</p>
+<pre><code>check "README.md present"            exists README.md
+check "License section in README"    license_in_readme
+check "Docs/Quickstart.md present"   exists Docs/Quickstart.md
+check "Docs/Architecture.md present" exists Docs/Architecture.md
+check "documents live in Docs/"      docs_only_in_docs
+check ".gitignore policy"            bash "$SK/git-hygiene/scripts/ensure_gitignore.sh" --check "$DIR"
+check "no hard-coded secrets"        bash "$SK/secure-config/scripts/scan_secrets.sh" "$DIR"
+check "scripts are executable"       executable_scripts
+for cf in Containerfile Dockerfile; do
+  [ -f "$DIR/$cf" ] &amp;&amp; check "$cf policy" bash "$SK/container-images/scripts/lint_containerfile.sh" "$DIR/$cf"
+done
+
+echo
+[ "$FAIL" -eq 0 ] &amp;&amp; echo "AUDIT PASSED" || echo "AUDIT FAILED"
+echo "(run test-gate separately for the unit tests)"
+exit "$FAIL"</code></pre>
+
+<figure>
+<svg class="diagram" viewBox="0 0 880 300" role="img" aria-labelledby="tg4 dg4"><defs><marker id="arr5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#57606a"></path></marker></defs>
+<title id="tg4">project-audit composition</title><desc id="dg4">audit.sh runs checks in order and calls scan_secrets, ensure_gitignore and, if a root container file exists, lint_containerfile.</desc>
+<rect class="acc" x="320" y="10" width="240" height="52"/><text class="b" x="330" y="32">audit.sh</text><text class="m" x="330" y="50">check "label" command</text>
+<rect class="box" x="10" y="110" width="270" height="116"/><text class="b" x="20" y="132">Local predicates</text><text class="m" x="20" y="152">exists README.md, Docs/Quickstart.md,</text><text class="m" x="20" y="168">Docs/Architecture.md</text><text class="m" x="20" y="184">license_in_readme (heading License)</text><text class="m" x="20" y="200">docs_only_in_docs (root, maxdepth 1)</text><text class="m" x="20" y="216">executable_scripts (scripts/*.sh)</text>
+<rect class="sec" x="320" y="110" width="240" height="52"/><text class="b" x="330" y="132">gate 5 git-hygiene</text><text class="m mono" x="330" y="150">ensure_gitignore.sh --check</text>
+<rect class="sec" x="320" y="174" width="240" height="52"/><text class="b" x="330" y="196">gate 3 scan_secrets</text><text class="m mono" x="330" y="214">scan_secrets.sh</text>
+<polygon class="dec" points="720,100 800,138 720,176 640,138"/><text class="b" x="720" y="135" text-anchor="middle">root Container-</text><text class="b" x="720" y="150" text-anchor="middle">file present?</text>
+<rect class="sec" x="640" y="200" width="230" height="52"/><text class="b" x="650" y="222">gate 6 Containerfile lint</text><text class="m" x="650" y="240">only when yes</text>
+<path class="ln" marker-end="url(#arr5)" d="M400 62 L145 110"/><path class="ln" marker-end="url(#arr5)" d="M440 62 L440 110"/><path class="ln" marker-end="url(#arr5)" d="M460 62 L460 100 L580 100 L580 190 L560 190"/><path class="ln" marker-end="url(#arr5)" d="M480 62 L640 120"/>
+<path class="ln" marker-end="url(#arr5)" d="M720 176 L720 200"/><text class="m" x="730" y="192">yes</text>
+<text class="m" x="640" y="276">no: no check line is printed (this repository)</text>
+<text class="m" x="10" y="276">FAIL=1 after any failing check; every check still runs.</text>
+</svg>
+<figcaption>Figure 5. project-audit. It reports on the five document checks itself and delegates the other three to the other gates.</figcaption>
+</figure>
+
+<h2 id="g5">Gate 5: git-hygiene</h2>
+<p><span class="tag">verified</span> <code>.bob/skills/git-hygiene/scripts/ensure_gitignore.sh</code></p>
+<dl class="spec">
+<dt>Purpose</dt><dd>Guarantee that secrets, binaries, large local folders and private tooling files are never pushed. The canonical list mirrors <code>.bob/rules/git.md</code>.</dd>
+<dt>Inputs</dt><dd>Optional <code>--check</code> and a project directory; the project's <code>.gitignore</code>. Entries are matched as whole lines (<code>grep -qxF</code>).</dd>
+<dt>Outputs</dt><dd><code>OK: ./.gitignore has all required entries</code>, or in check mode <code>MISSING in ...</code> and the entries, or in write mode <code>UPDATED: ... (added N entries)</code>.</dd>
+<dt>Dependencies</dt><dd><code>bash</code>, <code>grep</code>, <code>tail</code>. No git binary is needed.</dd>
+<dt>Success criteria</dt><dd>Exit 0 with all 23 entries present. Recorded: <code>OK: ./.gitignore has all required entries</code>.</dd>
+<dt>Failure behaviour</dt><dd>Exit 1 in <code>--check</code> mode if any entry is missing. Without <code>--check</code> the script repairs the file instead and exits 0 (it also creates <code>input/.gitkeep</code> and <code>output/.gitkeep</code>).</dd>
+<dt>Integration</dt><dd>Called by project-audit as ".gitignore policy". The project's <code>.gitignore</code> adds more than the canonical list: <code>.active-profile</code>, <code>.cuga/</code>, and negation rules <code>!scenarios/*/.env.template</code> and <code>!scenarios/shared.env.template</code> so the scenario templates stay trackable although <code>.env.*</code> is ignored (ADR 33). Those extra lines are not checked by this gate.</dd>
+</dl>
+<h4>Excerpt: options and the canonical entry list</h4>
+<p class="src">.bob/skills/git-hygiene/scripts/ensure_gitignore.sh, lines 6-38 (verbatim)</p>
+<pre><code>set -euo pipefail
+
+CHECK=0
+if [ "${1:-}" = "--check" ]; then CHECK=1; shift; fi
+DIR="${1:-.}"
+FILE="$DIR/.gitignore"
+
+# Canonical entry list (mirrors .bob/rules/git.md).
+ENTRIES=(
+  ".env"
+  ".env.*"
+  "!.env.example"
+  "_*/"
+  "node_modules/"
+  ".venv/"
+  "__pycache__/"
+  ".playwright-mcp/"
+  ".run/"
+  "*.onnx"
+  "*.onnx.data"
+  "*.so"
+  "*.tgz"
+  "*.tar.gz"
+  "*.zip"
+  "*.dylib"
+  "input/*"
+  "!input/.gitkeep"
+  "output/*"
+  "!output/.gitkeep"
+  "AGENTS.md"
+  ".bob/mcp.json"
+  ".bob/audit/"
+)</code></pre>
+<h4>Excerpt: check mode versus write mode</h4>
+<p class="src">.bob/skills/git-hygiene/scripts/ensure_gitignore.sh, lines 40-71 (verbatim)</p>
+<pre><code>MISSING=()
+for e in "${ENTRIES[@]}"; do
+  if [ ! -f "$FILE" ] || ! grep -qxF -- "$e" "$FILE"; then MISSING+=("$e"); fi
+done
+
+if [ "${#MISSING[@]}" -eq 0 ]; then
+  echo "OK: $FILE has all required entries"
+  exit 0
+fi
+
+if [ "$CHECK" -eq 1 ]; then
+  echo "MISSING in $FILE:"
+  printf '  %s\n' "${MISSING[@]}"
+  exit 1
+fi
+
+mkdir -p "$DIR"
+touch "$FILE"
+# Ensure the file ends with a newline before appending.
+if [ -s "$FILE" ] &amp;&amp; [ "$(tail -c1 "$FILE" | wc -l)" -eq 0 ]; then echo &gt;&gt; "$FILE"; fi
+if ! grep -qxF "# --- managed by git-hygiene skill ---" "$FILE"; then
+  echo "# --- managed by git-hygiene skill ---" &gt;&gt; "$FILE"
+fi
+printf '%s\n' "${MISSING[@]}" &gt;&gt; "$FILE"
+
+# input/ and output/ folders are tracked; only their content is ignored.
+for d in input output; do
+  mkdir -p "$DIR/$d"
+  [ -f "$DIR/$d/.gitkeep" ] || touch "$DIR/$d/.gitkeep"
+done
+
+echo "UPDATED: $FILE (added ${#MISSING[@]} entries)"</code></pre>
+
+<h2 id="g6">Gate 6: Containerfile lint</h2>
+<p><span class="tag">verified</span> <code>.bob/skills/container-images/scripts/lint_containerfile.sh</code>, run on <code>.devcontainer/Containerfile</code></p>
+<dl class="spec">
+<dt>Purpose</dt><dd>Enforce the container policy: small, pinned, non-root, no secrets, and valid both as Dockerfile and as Containerfile for Podman.</dd>
+<dt>Inputs</dt><dd>One required argument, the path of the file.</dd>
+<dt>Outputs</dt><dd>One <code>FAIL:</code> or <code>WARN:</code> line per rule hit; <code>OK: &lt;file&gt;</code> if nothing failed.</dd>
+<dt>Dependencies</dt><dd><code>grep -E</code> only; the image is not built.</dd>
+<dt>Success criteria</dt><dd>Exit 0 and no <code>FAIL</code>. Recorded: <code>OK: .devcontainer/Containerfile</code> with no warnings. <code>tests/unit/test_devcontainer.py</code> repeats this and also asserts that stdout contains no <code>WARN</code>.</dd>
+<dt>Failure behaviour</dt><dd>Exit 1 on a failure rule, exit 2 when the file does not exist. Warnings never change the exit code.</dd>
+<dt>Integration</dt><dd>Called by project-audit only for a root-level file; run directly for the dev container. Rules by severity: <b>fail</b> on <code>:latest</code>, a final <code>USER root</code> or <code>USER 0</code>, <code>SHELL</code> or <code>ONBUILD</code>, and a secret value in <code>ENV</code> or <code>ARG</code>. <b>Warn</b> on a single stage, a missing <code>USER</code>, <code>pip install</code> without <code>--no-cache-dir</code>, <code>apt-get install</code> without <code>rm -rf /var/lib/apt/lists</code>. The <code>:latest</code> and <code>USER</code> rules are line-based: they do not understand multi-stage order, and the <code>:latest</code> rule does not see a digest or an untagged <code>FROM</code>.</dd>
+</dl>
+<h4>Excerpt: the lint script</h4>
+<p class="src">.bob/skills/container-images/scripts/lint_containerfile.sh, lines 5-24 (verbatim)</p>
+<pre><code>set -uo pipefail
+F="${1:?usage: lint_containerfile.sh &lt;file&gt;}"
+[ -f "$F" ] || { echo "not found: $F" &gt;&amp;2; exit 2; }
+
+FAIL=0
+fail() { echo "FAIL: $1"; FAIL=1; }
+warn() { echo "WARN: $1"; }
+
+STAGES="$(grep -ciE '^[[:space:]]*FROM[[:space:]]' "$F")"
+[ "$STAGES" -ge 2 ] || warn "single-stage build; use multi-stage if any build tools are needed"
+grep -qiE '^[[:space:]]*FROM[^#]*:latest([[:space:]]|$)' "$F" &amp;&amp; fail "base image uses :latest (pin a tag)"
+grep -qiE '^[[:space:]]*USER[[:space:]]+(root|0)\b' "$F" &amp;&amp; fail "final USER is root"
+grep -qiE '^[[:space:]]*USER[[:space:]]' "$F" || warn "no USER instruction (runs as root)"
+grep -qiE '^[[:space:]]*(SHELL|ONBUILD)[[:space:]]' "$F" &amp;&amp; fail "Docker-only instruction (SHELL/ONBUILD) breaks Containerfile compatibility"
+grep -qE 'pip install' "$F" &amp;&amp; ! grep -qE 'pip install[^\\]*--no-cache-dir' "$F" &amp;&amp; warn "pip install without --no-cache-dir"
+grep -qE 'apt-get install' "$F" &amp;&amp; ! grep -qE 'rm -rf /var/lib/apt/lists' "$F" &amp;&amp; warn "apt-get install without cleaning /var/lib/apt/lists"
+grep -qiE '^[[:space:]]*(ENV|ARG)[[:space:]]+[A-Za-z_]*(KEY|SECRET|TOKEN|PASSWORD)[A-Za-z_]*[= ][^$[:space:]]' "$F" &amp;&amp; fail "secret value baked into ENV/ARG"
+
+[ "$FAIL" -eq 0 ] &amp;&amp; echo "OK: $F"
+exit "$FAIL"</code></pre>
+<h4>Excerpt: what the dev-container file does to satisfy these rules</h4>
+<p class="src">.devcontainer/Containerfile, lines 16-26 (verbatim)</p>
+<pre><code># ---- Build stage: pip lives only here; only the installed uv reaches the runtime image ----
+# docker.io/library/python:3.12-slim (Python 3.12.16 when pinned)
+FROM docker.io/library/python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS build
+RUN pip install --no-cache-dir --prefix=/install uv==0.13.13
+
+# ---- Runtime stage ----
+FROM docker.io/library/python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+
+ARG USERNAME=harness
+ARG USER_UID=1000
+ARG USER_GID=1000</code></pre>
+<p class="src">.devcontainer/Containerfile, lines 35-58 (verbatim)</p>
+<pre><code># git for lab 5 (fetch-cuga-sources.sh), curl and jq for the A2A health checks, ca-certificates for HTTPS.
+RUN apt-get update \
+    &amp;&amp; apt-get install -y --no-install-recommends \
+        git=1:2.47.3-0+deb13u1 \
+        curl=8.14.1-2+deb13u7 \
+        jq=1.7.1-6+deb13u4 \
+        ca-certificates=20250419+deb13u1 \
+    &amp;&amp; rm -rf /var/lib/apt/lists/* \
+    &amp;&amp; groupadd --gid "${USER_GID}" "${USERNAME}" \
+    &amp;&amp; useradd --uid "${USER_UID}" --gid "${USER_GID}" --create-home --shell /bin/bash "${USERNAME}" \
+    &amp;&amp; mkdir -p /workspace/.venv /home/${USERNAME}/.cache/uv \
+    &amp;&amp; chown -R "${USERNAME}:${USERNAME}" /workspace /home/${USERNAME}
+
+COPY --from=build /install /usr/local
+
+WORKDIR /workspace
+USER ${USERNAME}
+
+# Liveness for the long-running dev container: the workspace must be mounted and uv must run.
+# (Ignored by `podman build` in OCI format, honored with `--format docker` and by Docker.)
+HEALTHCHECK --interval=60s --timeout=5s --retries=3 CMD uv --version &gt;/dev/null &amp;&amp; test -d /workspace || exit 1
+
+# Keeps the container alive for the Dev Containers tooling; the labs start their own processes.
+CMD ["sleep", "infinity"]</code></pre>
+
+<h2 id="s4">4. Test architecture and metrics</h2>
+<dl class="spec">
+<dt>Purpose</dt><dd>Show where the 267 gate tests live, what they exercise, and why the 10 live tests are kept out of the gate.</dd>
+<dt>Inputs</dt><dd><code>pyproject.toml</code> pytest table (<code>testpaths = ["tests", "scenarios", "labs"]</code>), the <code>FakeLLM</code> test double, the real CUGA SDK (about 8 s per agent construction, ADR 28), shell scripts run in temporary directories.</dd>
+<dt>Outputs</dt><dd>A pass count from gate 1, and for live runs a log file in <code>output/</code>.</dd>
+<dt>Dependencies</dt><dd>The <code>dev</code> group (pytest, ruff) installed by <code>uv sync --frozen --group dev</code>. Offline tests need no model and no network.</dd>
+<dt>Success criteria</dt><dd><code>267 passed, 10 deselected</code> with exit 0 from gate 1.</dd>
+<dt>Integration</dt><dd>Gate 1 runs this suite; <a href="#s5-2">live-matrix.sh</a> runs the deselected part against a real model.</dd>
+</dl>
+
+<h3>4.1 Where the 267 tests live</h3>
+<p>Counts come from <code>pytest --collect-only</code> with the default options on 2026-12-09 and add up to 267.</p>
+<table>
+<tr><th>Area</th><th>Tests</th><th>What it protects</th></tr>
+<tr><td><code>tests/unit/</code></td><td>176</td><td>Core modules, scripts (<code>test_scripts.py</code>), the dev container (<code>test_devcontainer.py</code>), scaffold layout, air-gap guard.</td></tr>
+<tr><td><code>tests/contract/</code></td><td>15</td><td>Import direction (ADR 26) and the scenario contract (every scenario folder has the same files and provider interface).</td></tr>
+<tr><td><code>scenarios/local</code>, <code>hosted</code>, <code>watsonx</code></td><td>8 + 9 + 10 = 27</td><td>Each provider's <code>check()</code>, <code>env_defaults()</code>, templates.</td></tr>
+<tr><td><code>labs/00</code> to <code>labs/06</code></td><td>4 + 2 + 4 + 4 + 2 + 10 + 5 = 31</td><td>Each lab with <code>FakeLLM</code> and the real SDK.</td></tr>
+<tr><td><code>labs/scenario-labs</code></td><td>18</td><td>A1, B1, C1 including the profile guard.</td></tr>
+<tr><td><code>tests/live/</code></td><td>0</td><td>Folder exists and is empty; the live tests sit next to their labs.</td></tr>
+<tr><td><b>Total</b></td><td><b>267</b></td><td></td></tr>
+</table>
+<h3>4.2 The 10 live tests</h3>
+<ul>
+<li>Marked <code>@pytest.mark.live</code>; <code>addopts = "-m 'not live' --import-mode=importlib"</code> deselects them, so gate 1 reports <code>10 deselected</code>.</li>
+<li>7 belong to Labs 0 to 6, 3 to A1, B1 and C1.</li>
+<li>They need a reachable model and are opt-in with <code>-m live</code>.</li>
+<li>A live test must assert evidence that only a real run produces. The first Lab 6 live test passed on text that was always printed; it was fixed to assert a numbered source.</li>
+</ul>
+<h3>4.3 Test-name rule</h3>
+<p>Gate 1 pairs <code>foo.py</code> with <code>test_foo.py</code> or <code>foo_test.py</code> by name. Contract and script tests therefore sit in files named after what they test, and every lab folder holds a <code>test_lab.py</code> for its <code>lab.py</code>. The scenario provider tests are named <code>test_provider.py</code>.</p>
+
+<h2 id="s5">5. Lab progression and the live matrix</h2>
+<figure>
+<svg class="diagram" viewBox="0 0 880 300" role="img" aria-labelledby="t5 d5"><defs><marker id="arr6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#57606a"></path></marker></defs>
+<title id="t5">Lab progression from core labs to scenario labs</title><desc id="d5">Labs 0 to 6 are shared by all profiles. Scenario labs A1, B1 and C1 each belong to one profile and share the profile guard.</desc>
+<rect class="box" x="10" y="20" width="560" height="96"/><text class="b" x="22" y="42">Core labs: same code under every profile</text>
+<rect class="box" x="22" y="56" width="62" height="44"/><text class="b" x="30" y="76">Lab 0</text><text class="m" x="30" y="92">loop</text>
+<rect class="box" x="92" y="56" width="62" height="44"/><text class="b" x="100" y="76">Lab 1</text><text class="m" x="100" y="92">agent</text>
+<rect class="box" x="162" y="56" width="62" height="44"/><text class="b" x="170" y="76">Lab 2</text><text class="m" x="170" y="92">policy</text>
+<rect class="box" x="232" y="56" width="62" height="44"/><text class="b" x="240" y="76">Lab 3</text><text class="m" x="240" y="92">receipt</text>
+<rect class="box" x="302" y="56" width="62" height="44"/><text class="b" x="310" y="76">Lab 4</text><text class="m" x="310" y="92">team</text>
+<rect class="box" x="372" y="56" width="62" height="44"/><text class="b" x="380" y="76">Lab 5</text><text class="m" x="380" y="92">A2A</text>
+<rect class="box" x="442" y="56" width="116" height="44"/><text class="b" x="450" y="76">Lab 6</text><text class="m" x="450" y="92">knowledge</text>
+<path class="ln" marker-end="url(#arr6)" d="M84 78 L92 78"/><path class="ln" marker-end="url(#arr6)" d="M154 78 L162 78"/><path class="ln" marker-end="url(#arr6)" d="M224 78 L232 78"/><path class="ln" marker-end="url(#arr6)" d="M294 78 L302 78"/><path class="ln" marker-end="url(#arr6)" d="M364 78 L372 78"/><path class="ln" marker-end="url(#arr6)" d="M434 78 L442 78"/>
+<rect class="acc" x="10" y="160" width="270" height="110"/><text class="b" x="22" y="182">A1  profile: local</text><text class="m" x="22" y="202">Air-gap drill (reuses the Lab 1 task)</text><text class="m" x="22" y="220">Model: Ollama or llama.cpp on the host</text><text class="m" x="22" y="238">Real run: Ollama granite4.2:latest</text><text class="m" x="22" y="256">Evidence: blocked list is empty</text>
+<rect class="acc" x="305" y="160" width="270" height="110"/><text class="b" x="317" y="182">B1  profile: hosted</text><text class="m" x="317" y="202">Cost lens: two models, tokens not money</text><text class="m" x="317" y="220">Model: any OpenAI-compatible API</text><text class="m" x="317" y="238">Run so far: dry run on Ollama</text><text class="m" x="317" y="256">Needs MODEL_NAME_B for the comparison</text>
+<rect class="acc" x="600" y="160" width="270" height="110"/><text class="b" x="612" y="182">C1  profile: watsonx</text><text class="m" x="612" y="202">Governed agent: approval and audit trail</text><text class="m" x="612" y="220">Model: IBM watsonx.ai</text><text class="m" x="612" y="238">Run so far: dry run on Ollama</text><text class="m" x="612" y="256">Optional APPROVER_NAME</text>
+<path class="ln" marker-end="url(#arr6)" d="M145 116 L145 160"/><path class="ln" marker-end="url(#arr6)" d="M440 116 L440 160"/><path class="ln" marker-end="url(#arr6)" d="M570 90 L735 90 L735 160"/>
+</svg>
+<figcaption>Figure 6. Core labs run under any profile. Each scenario lab calls <code>require_profile</code> and stops under another profile unless <code>--any-profile</code> is passed (a dry run that does not show what the lab is about).</figcaption>
+</figure>
+
+<h3 id="s5-1">5.1 Profile guard module</h3>
+<dl class="spec">
+<dt>Purpose</dt><dd>Stop a scenario lab from silently running on the wrong backend and producing a result that means something else.</dd>
+<dt>Inputs</dt><dd><code>Settings</code> (active profile), the expected profile, <code>allow_other</code> (true when <code>--any-profile</code> is in the arguments), the lab name for the message.</dd>
+<dt>Outputs</dt><dd>Returns <code>None</code> on a match; with <code>--any-profile</code> prints a <code>[note]</code> to stderr and returns; otherwise raises <code>SystemExit</code> with an explanation.</dd>
+<dt>Dependencies</dt><dd><code>harness_core.config.Settings</code>.</dd>
+<dt>Success criteria</dt><dd>Covered by <code>RequireProfileTest</code> in <code>tests/unit/test_lab_support.py</code> and by each scenario lab's tests.</dd>
+<dt>Integration</dt><dd>Called by <code>labs/scenario-labs/A1-airgap-drill/lab.py</code> (line 101), <code>B1-cost-lens/lab.py</code> (line 124) and <code>C1-governed-agent/lab.py</code> (line 140) with <code>allow_other="--any-profile" in args</code>. The live matrix chooses the same pairing (<a href="#s5-2">next section</a>).</dd>
+</dl>
+<p class="src">src/harness_core/lab_support.py, lines 55-66 (verbatim)</p>
+<pre><code>def require_profile(settings: Settings, expected: str, allow_other: bool = False, lab: str = "this lab") -&gt; None:
+    """Scenario labs belong to one backend: exit with an explanation under another, unless ``allow_other``.
+
+    ``allow_other`` (the ``--any-profile`` flag of the scenario labs) keeps the lab usable for a dry run on a different
+    backend, with a visible note that the result does not show what the lab is about.
+    """
+    if settings.profile == expected:
+        return
+    message = f"{lab} is a '{expected}' scenario lab, but the active profile is '{settings.profile}'."
+    if not allow_other:
+        raise SystemExit(f"ERROR: {message} Run scripts/use-profile.sh {expected}, or add --any-profile for a dry run.")
+    print(f"[note] {message} Continuing because of --any-profile.", file=sys.stderr)</code></pre>
+
+<h3 id="s5-2">5.2 Live matrix module</h3>
+<p><span class="tag">verified</span> <code>scripts/live-matrix.sh</code></p>
+<div class="note"><b>The matrix tests only the active profile.</b> It reads <code>HARNESS_PROFILE</code> from <code>.env</code>, picks that profile's one scenario lab and runs <code>pytest -m live</code> on a fixed set of folders. It never loops over the three profiles and sends nothing to a hosted system by itself. Remote traffic exists only when the active profile is <code>hosted</code> or <code>watsonx</code> and a selected live test calls the model.</div>
+<dl class="spec">
+<dt>Purpose</dt><dd>One command that runs the real-model checks for the profile in use and keeps the evidence.</dd>
+<dt>Inputs</dt><dd>Flags <code>--all</code> (adds Labs 4 and 6) and <code>--dry-run</code> (prints the targets and runs nothing); <code>HARNESS_PROFILE</code> in <code>.env</code>; <code>.venv/bin/python</code>; a reachable model for the active profile.</dd>
+<dt>Outputs</dt><dd>A console summary (only <code>PASSED</code>/<code>FAILED</code>/<code>ERROR</code>/<code>SKIPPED</code> lines and the pytest result line) and the full log <code>output/YYYYmmdd_HHMMSS_live_matrix_&lt;profile&gt;.txt</code>. Exit code is pytest's.</dd>
+<dt>Dependencies</dt><dd>Gate-1 environment; the model server; for <code>hosted</code> and <code>watsonx</code>, valid keys (unverified live).</dd>
+<dt>Success criteria</dt><dd>Exit 0 only if every selected live test passed. Recorded, profile <code>local</code>, Ollama <code>granite4.2:latest</code>, <code>--all</code>: 7 passed in 183 s (Labs 0, 1, 2, 3, A1, 4, 6). Log: <code>output/20261209_154847_live_matrix_local.txt</code>. Lab 5 needs <code>scripts/a2a.sh start</code> and was run separately.</dd>
+<dt>Failure behaviour</dt><dd>Exit 2 for an unknown argument, a missing or unknown <code>HARNESS_PROFILE</code>, or a missing <code>.venv</code>.</dd>
+<dt>Integration</dt><dd>Tested offline by <code>LiveMatrixScriptTest</code> (each profile gets its scenario lab; <code>--all</code> adds the heavier labs; error cases). The set with <code>--all</code> is not the same as "all ten live tests": Lab 5's live test and the B1 and C1 tests are not selected under profile <code>local</code>.</dd>
+</dl>
+<p class="src">scripts/live-matrix.sh, lines 20-44 (verbatim)</p>
+<pre><code>PROFILE=$(grep -E '^HARNESS_PROFILE=' .env 2&gt;/dev/null | tail -1 | cut -d= -f2- | tr -d "\"' " || true)
+case "${PROFILE:-}" in
+  local) SCENARIO="labs/scenario-labs/A1-airgap-drill" ;;
+  hosted) SCENARIO="labs/scenario-labs/B1-cost-lens" ;;
+  watsonx) SCENARIO="labs/scenario-labs/C1-governed-agent" ;;
+  *) echo "ERROR: HARNESS_PROFILE in .env is '${PROFILE:-unset}'. Run scripts/use-profile.sh &lt;local|hosted|watsonx&gt;." &gt;&amp;2; exit 2 ;;
+esac
+
+TARGETS=(labs/00-hello-harness labs/01-hello-agent labs/02-policies labs/03-observability "$SCENARIO")
+if [ "$ALL" -eq 1 ]; then TARGETS+=(labs/04-supervisor labs/06-stretch-knowledge); fi
+
+echo "Profile: $PROFILE"
+printf 'Live targets:\n'; printf '  %s\n' "${TARGETS[@]}"
+if [ "$DRY" -eq 1 ]; then exit 0; fi
+if [ ! -x .venv/bin/python ]; then echo "ERROR: .venv is missing. Run: uv sync --frozen --group dev" &gt;&amp;2; exit 2; fi
+
+mkdir -p output
+STAMP=$(date +%Y%m%d_%H%M%S)
+OUT="output/${STAMP}_live_matrix_${PROFILE}.txt"
+set +e
+.venv/bin/python -m pytest -m live -rA -p no:cacheprovider "${TARGETS[@]}" 2&gt;&amp;1 | tee "$OUT" | grep -E '^(PASSED|FAILED|ERROR|SKIPPED) |^=+ .* in [0-9.]+s'
+CODE=${PIPESTATUS[0]}
+set -e
+echo "Profile $PROFILE, pytest exit code $CODE. Full log: $OUT"
+exit "$CODE"</code></pre>
+
+<figure>
+<svg class="diagram" viewBox="0 0 880 330" role="img" aria-labelledby="t52 d52"><defs><marker id="arr7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#57606a"></path></marker></defs>
+<title id="t52">Live matrix target selection</title><desc id="d52">The script reads the profile, selects one scenario lab, adds the four core labs, optionally Labs 4 and 6, and runs pytest with the live marker.</desc>
+<rect class="box" x="10" y="20" width="190" height="56"/><text class="b" x="20" y="42">.env</text><text class="m mono" x="20" y="60">HARNESS_PROFILE=...</text>
+<polygon class="dec" points="330,10 440,48 330,86 220,48"/><text class="b" x="330" y="45" text-anchor="middle">profile?</text><text class="m" x="330" y="60" text-anchor="middle">case statement</text>
+<path class="ln" marker-end="url(#arr7)" d="M200 48 L220 48"/>
+<rect class="acc" x="520" y="10" width="350" height="34"/><text class="m" x="530" y="31">local : labs/scenario-labs/A1-airgap-drill</text>
+<rect class="acc" x="520" y="52" width="350" height="34"/><text class="m" x="530" y="73">hosted : labs/scenario-labs/B1-cost-lens</text>
+<rect class="acc" x="520" y="94" width="350" height="34"/><text class="m" x="530" y="115">watsonx : labs/scenario-labs/C1-governed-agent</text>
+<path class="ln" marker-end="url(#arr7)" d="M440 48 L520 27"/><path class="ln" marker-end="url(#arr7)" d="M440 48 L520 69"/><path class="ln" marker-end="url(#arr7)" d="M440 48 L520 111"/>
+<rect class="bad" x="10" y="110" width="190" height="56"/><text class="b" x="20" y="132">anything else</text><text class="m" x="20" y="150">ERROR, exit 2</text>
+<path class="ln" marker-end="url(#arr7)" d="M330 86 L330 138 L200 138"/>
+<rect class="box" x="10" y="200" width="300" height="56"/><text class="b" x="20" y="222">Core targets, always</text><text class="m" x="20" y="240">labs 00, 01, 02, 03</text>
+<rect class="box" x="340" y="200" width="250" height="56"/><text class="b" x="350" y="222">With --all</text><text class="m" x="350" y="240">adds labs 04 and 06</text>
+<rect class="sec" x="620" y="200" width="250" height="56"/><text class="b" x="630" y="222">pytest -m live -rA</text><text class="m" x="630" y="240">tee to output/ log</text>
+<path class="ln" marker-end="url(#arr7)" d="M695 128 L695 200"/><path class="ln" marker-end="url(#arr7)" d="M310 228 L340 228"/><path class="ln" marker-end="url(#arr7)" d="M590 228 L620 228"/>
+<text class="m" x="10" y="290">--dry-run prints "Profile" and "Live targets" and exits 0 before pytest.</text>
+<text class="m" x="10" y="308">Lab 5 is never selected: it needs scripts/a2a.sh start (three processes).</text>
+</svg>
+<figcaption>Figure 7. Target selection in <code>scripts/live-matrix.sh</code>.</figcaption>
+</figure>
+
+<h3 id="s5-3">5.3 Scenario lab cards: A1, B1, C1</h3>
+<table>
+<tr><th>Field</th><th>A1 (local)</th><th>B1 (hosted)</th><th>C1 (watsonx)</th></tr>
+<tr><td>Purpose</td><td>Air-gap drill: show that the Lab 1 task runs with the outside world switched off.</td><td>Cost lens: compare two models on one task by tokens.</td><td>Governed agent: human approval and an audit trail built from facts.</td></tr>
+<tr><td>Inputs</td><td>Active profile <code>local</code>; <code>--any-profile</code> to dry-run elsewhere.</td><td><code>MODEL_NAME</code>, optional <code>MODEL_NAME_B</code>, <code>OPENAI_BASE_URL</code>, <code>OPENAI_API_KEY</code>.</td><td><code>WATSONX_URL</code>, <code>WATSONX_API_KEY</code>, project or space id, <code>MODEL_NAME</code>, optional <code>APPROVER_NAME</code>.</td></tr>
+<tr><td>Outputs</td><td>Air-gap report in <code>output/</code> (blocked list, preload report).</td><td>Cost-lens file in <code>output/</code>.</td><td>Audit trail in <code>output/</code>, approve and deny variants.</td></tr>
+<tr><td>Dependencies</td><td><code>harness_core.airgap</code> (<code>AirGap</code>, <code>air_gap()</code>, <code>AirGapError</code>), Lab 1 task, Lab 3 receipt.</td><td>Lab 3 receipt; hosted provider.</td><td>Lab 2 approval helpers; watsonx provider (<code>ChatWatsonx</code>).</td></tr>
+<tr><td>Success criteria</td><td>Real run on Ollama: <code>blocked</code> empty, answer returned.</td><td>Both models complete the task; the receipt reports tokens.</td><td>The trail matches the tool updates (<code>UPDATES</code>) for approve and deny.</td></tr>
+<tr><td>Evidence level</td><td><span class="tag">verified</span> on <code>local</code></td><td><span class="tag">offline</span> + dry run on Ollama</td><td><span class="tag">offline</span> + dry run on Ollama</td></tr>
+<tr><td>Integration</td><td>ADR 59 and 60; picked by the matrix under <code>local</code>.</td><td>ADR 61; picked under <code>hosted</code>.</td><td>ADR 62; picked under <code>watsonx</code>.</td></tr>
+</table>
+<div class="warn"><b>Limits of A1.</b> The air-gap guard only sees this Python process; the real test is unplugging the network cable (ADR 59). It records what the process tried to reach but cannot tell what a feature would download: with the policy model uncached it recorded <code>huggingface.co</code> and the agent still answered; a Lab 6 ingest with an empty cache recorded <code>huggingface.co</code> and <code>openaipublic.blob.core.windows.net</code> and failed; with both models cached there were no attempts, also with <code>HF_HUB_OFFLINE=1</code> (ADR 60).</div>
+
+<h3 id="s5-4">5.4 Measured runs</h3>
+<p>Each row is a single run: an anecdote, not a benchmark. The run receipt reports tokens, not money (ADR 61).</p>
+<table>
+<tr><th>Run</th><th>Model calls</th><th>Tool calls</th><th>Tokens</th><th>Time</th><th>Mode</th></tr>
+<tr><td>B1, <code>granite4.2</code></td><td>2</td><td>1</td><td>1511 (1223 in, 288 out)</td><td>12.2 s</td><td>dry run on Ollama</td></tr>
+<tr><td>B1, <code>llama3.2</code></td><td>not recorded</td><td>not recorded</td><td>832 (798 in, 34 out)</td><td>2.5 s</td><td>dry run on Ollama</td></tr>
+<tr><td>A1 on <code>local</code></td><td>2</td><td>1</td><td>1,354 (1,226 in, 128 out)</td><td>9.3 s</td><td>real run, blocked list empty</td></tr>
+<tr><td>Matrix <code>--all</code></td><td>-</td><td>-</td><td>-</td><td>183 s total</td><td>7 passed</td></tr>
+</table>
+
+<h2 id="s6">6. Data flow: input/ to output/</h2>
+<dl class="spec">
+<dt>Purpose</dt><dd>Implement the project's input and output rules in one place: read documents from <code>input/</code> recursively, write results to <code>output/</code> with a timestamped name.</dd>
+<dt>Inputs</dt><dd><code>input/</code> under the project root (or a given folder) with optional suffix filter; the file name and content to save.</dd>
+<dt>Outputs</dt><dd>Sorted file lists and a path-to-text map; files named <code>YYYYmmdd_HHMMSS_&lt;safe-name&gt;</code> in <code>output/</code>, which is created if missing.</dd>
+<dt>Dependencies</dt><dd>Standard library only (<code>src/harness_core/io_utils.py</code>).</dd>
+<dt>Success criteria</dt><dd>Covered by <code>tests/unit/test_io_utils.py</code>. Placeholders (<code>.gitkeep</code>, <code>.DS_Store</code>) and hidden paths are skipped; undecodable files are skipped, not fatal.</dd>
+<dt>Integration</dt><dd>Lab 6 reads <code>input/</code> (falling back to its bundled <code>sample/</code>); Labs 3, 6, A1, B1, C1 and the live matrix write to <code>output/</code>. Both folders are tracked only as <code>.gitkeep</code> (gate 5 entries <code>input/*</code>, <code>output/*</code> and their negations), and gates 1 and 3 skip them.</dd>
+</dl>
+<h4>Excerpt: recursive read</h4>
+<p class="src">src/harness_core/io_utils.py, lines 18-36 (verbatim)</p>
+<pre><code>def iter_input_files(input_dir: str | Path | None = None, suffixes: Iterable[str] | None = None) -&gt; list[Path]:
+    """All files under ``input_dir`` (default ``&lt;root&gt;/input``), recursively, sorted.
+
+    Placeholders (.gitkeep) and hidden files are skipped. ``suffixes`` filters case-insensitively, e.g. ``{".md"}``.
+    """
+    base = Path(input_dir) if input_dir is not None else project_root() / "input"
+    if not base.is_dir():
+        return []
+    wanted = {s.lower() for s in suffixes} if suffixes else None
+    files = []
+    for path in sorted(base.rglob("*")):
+        if not path.is_file() or path.name in PLACEHOLDER_NAMES:
+            continue
+        if any(part.startswith(".") for part in path.relative_to(base).parts):
+            continue
+        if wanted is not None and path.suffix.lower() not in wanted:
+            continue
+        files.append(path)
+    return files</code></pre>
+<h4>Excerpt: timestamped write</h4>
+<p class="src">src/harness_core/io_utils.py, lines 51-71 (verbatim)</p>
+<pre><code>def timestamped_name(name: str, now: datetime | None = None) -&gt; str:
+    """``YYYYmmdd_HHMMSS_&lt;name&gt;`` with the name reduced to a safe file name."""
+    safe = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(name).name).strip("_") or "result"
+    return f"{(now or datetime.now()).strftime(TIMESTAMP_FORMAT)}_{safe}"
+
+
+def write_output(
+    name: str,
+    content: str | bytes,
+    output_dir: str | Path | None = None,
+    now: datetime | None = None,
+) -&gt; Path:
+    """Write ``content`` to ``output/`` under a timestamped name, creating the folder if needed."""
+    out = Path(output_dir) if output_dir is not None else project_root() / "output"
+    out.mkdir(parents=True, exist_ok=True)
+    target = out / timestamped_name(name, now)
+    if isinstance(content, bytes):
+        target.write_bytes(content)
+    else:
+        target.write_text(content, encoding="utf-8")
+    return target</code></pre>
+
+<figure>
+<svg class="diagram" viewBox="0 0 880 300" role="img" aria-labelledby="t6 d6"><defs><marker id="arr8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#57606a"></path></marker></defs>
+<title id="t6">Data flow from input to output</title><desc id="d6">Documents in input are read by Lab 6; each lab calls the active model backend; reports are written to output with a timestamp; the live matrix logs to output as well.</desc>
+<rect class="box" x="10" y="30" width="150" height="56"/><text class="b" x="20" y="52">input/</text><text class="m" x="20" y="70">read recursively</text>
+<rect class="acc" x="200" y="30" width="170" height="56"/><text class="b" x="210" y="52">Lab 6 knowledge</text><text class="m" x="210" y="70">sample/ if input/ is empty</text>
+<path class="ln" marker-end="url(#arr8)" d="M160 58 L200 58"/>
+<rect class="box" x="410" y="30" width="200" height="56"/><text class="b" x="420" y="52">Active LLM backend</text><text class="m" x="420" y="70">per HARNESS_PROFILE</text>
+<path class="ln" marker-end="url(#arr8)" d="M370 58 L410 58"/>
+<rect class="grp" x="650" y="14" width="220" height="140"/><text class="m" x="660" y="32">Possible targets</text>
+<text class="m" x="660" y="54">local: Ollama or llama.cpp</text><text class="m" x="660" y="74">hosted: OpenAI-compatible API</text><text class="m" x="660" y="94">watsonx: IBM watsonx.ai</text><text class="m" x="660" y="120">unverified live: hosted, watsonx</text>
+<path class="ln" marker-end="url(#arr8)" d="M610 58 L650 58"/>
+<rect class="acc" x="200" y="130" width="170" height="56"/><text class="b" x="210" y="152">Labs 3, A1, B1, C1</text><text class="m" x="210" y="170">reports and audit trails</text>
+<rect class="sec" x="10" y="130" width="150" height="56"/><text class="b" x="20" y="152">live-matrix.sh</text><text class="m" x="20" y="170">pytest -m live</text>
+<path class="ln" marker-end="url(#arr8)" d="M285 130 L285 108 L510 108 L510 86"/>
+<rect class="box" x="10" y="230" width="860" height="52"/><text class="b" x="22" y="252">output/  YYYYmmdd_HHMMSS_*   (git-ignored; .gitkeep tracked)</text><text class="m" x="22" y="270">write_output() creates the folder; timestamped_name() keeps letters, digits, dot, underscore and hyphen</text>
+<path class="ln" marker-end="url(#arr8)" d="M285 186 L285 230"/><path class="ln" marker-end="url(#arr8)" d="M85 186 L85 230"/>
+</svg>
+<figcaption>Figure 8. Data flow. The matrix selects labs; it does not itself call a model. Only the labs and their tests do.</figcaption>
+</figure>
+
+<h2 id="s7">7. Dev-container deployment flow</h2>
+<dl class="spec">
+<dt>Purpose</dt><dd>Give every student the same environment with one command, independent of host (macOS or Linux) and engine (Podman or Docker).</dd>
+<dt>Inputs</dt><dd><code>.devcontainer/Containerfile</code>, <code>devcontainer.json</code>, <code>post-create.sh</code>; <code>.env</code> (created from <code>.env.example</code> if absent); <code>uv.lock</code>. For Podman, the VS Code setting <code>dev.containers.dockerPath = podman</code>.</dd>
+<dt>Outputs</dt><dd>A running container with the project bind-mounted at <code>/workspace</code>, the Linux <code>.venv</code> in the named volume <code>agent-harness-venv</code>, the uv cache in <code>agent-harness-uv-cache</code>, ports 7860, 8001 and 8002 forwarded (never 5000).</dd>
+<dt>Dependencies</dt><dd>Container engine; for a local model, Ollama or llama.cpp on the host reachable as <code>host.containers.internal</code> (Podman) or <code>host.docker.internal</code>.</dd>
+<dt>Success criteria</dt><dd>Recorded in ST-3: <code>devcontainer up</code> succeeded with Podman; non-root user; gate-1 tests pass inside; host model ports answer HTTP 200. <span class="tag">unverified</span> VS Code "reopen in container", Linux Docker <code>host-gateway</code>, rootless Podman, amd64, and the labs run inside the container.</dd>
+<dt>Integration</dt><dd>Gate 6 lints the Containerfile (<a href="#g6">gate 6</a>); <code>tests/unit/test_devcontainer.py</code> asserts the JSON and the script. <code>post-create.sh</code> hands the profile to <code>scripts/use-profile.sh</code> (<a href="#s2-6">ST-5</a>). There is no host mount for <code>~/.cache/cuga</code>, so that cache is lost when the container is rebuilt.</dd>
+</dl>
+<h4>Excerpt: devcontainer.json, host-side steps and mounts</h4>
+<p class="src">.devcontainer/devcontainer.json, lines 13-42 (verbatim)</p>
+<pre><code>  // Runs on the HOST before the container is created: --env-file below fails if .env does not exist yet.
+  "initializeCommand": "test -f .env || cp .env.example .env",
+
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind",
+  "workspaceFolder": "/workspace",
+
+  "runArgs": [
+    "--env-file=${localWorkspaceFolder}/.env",
+    // Needed on Linux Docker; harmless on Podman and Docker Desktop. UNVERIFIED on Linux (Docs/Architecture.md ADR 15).
+    "--add-host=host.docker.internal:host-gateway"
+  ],
+
+  // Named volumes: the Linux .venv never mixes with a host (macOS) .venv, and installs survive rebuilds.
+  "mounts": [
+    "source=agent-harness-venv,target=/workspace/.venv,type=volume",
+    "source=agent-harness-uv-cache,target=/home/harness/.cache/uv,type=volume"
+  ],
+
+  "containerUser": "harness",
+  "remoteUser": "harness",
+
+  // Never 5000 (AirDrop on macOS). 7860 consumer / chat UI, 8001 registry, 8002 provider (Lab 5).
+  "forwardPorts": [7860, 8001, 8002],
+  "portsAttributes": {
+    "7860": { "label": "CUGA UI / A2A consumer", "onAutoForward": "notify" },
+    "8001": { "label": "CUGA registry", "onAutoForward": "silent" },
+    "8002": { "label": "CUGA A2A provider", "onAutoForward": "silent" }
+  },
+
+  "postCreateCommand": "bash .devcontainer/post-create.sh",</code></pre>
+<h4>Excerpt: post-create.sh</h4>
+<p class="src">.devcontainer/post-create.sh, lines 12-27 (verbatim)</p>
+<pre><code># The venv is a named volume; fix ownership defensively if the runtime created it as root.
+if [ ! -w .venv ]; then
+  echo "ERROR: /workspace/.venv is not writable by $(id -un). Remove the volume and rebuild:" &gt;&amp;2
+  echo "       podman volume rm agent-harness-venv   (or: docker volume rm agent-harness-venv)" &gt;&amp;2
+  exit 1
+fi
+
+# --frozen: install exactly what uv.lock says (reproducible); --group dev: pytest and ruff.
+uv sync --frozen --group dev
+
+# First creation only: record the active profile (keeps values already in .env; no model call).
+if [ -x scripts/use-profile.sh ] &amp;&amp; [ ! -f .active-profile ]; then
+  scripts/use-profile.sh "${HARNESS_PROFILE:-local}" --no-smoke
+fi
+
+echo "dev container ready: python $(.venv/bin/python --version 2&gt;&amp;1 | cut -d' ' -f2), uv $(uv --version | cut -d' ' -f2)"</code></pre>
+
+<figure>
+<svg class="diagram" viewBox="0 0 880 380" role="img" aria-labelledby="t7 d7"><defs><marker id="arr9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#57606a"></path></marker></defs>
+<title id="t7">Dev container creation flow</title><desc id="d7">Host initializeCommand, image build, container start with env file and volumes, postCreateCommand with a writability decision, uv sync and profile selection.</desc>
+<rect class="box" x="10" y="20" width="200" height="60"/><text class="b" x="20" y="42">initializeCommand</text><text class="m" x="20" y="60">host: create .env if missing</text>
+<rect class="box" x="240" y="20" width="200" height="60"/><text class="b" x="250" y="42">Build image</text><text class="m" x="250" y="60">two stages, digest-pinned</text>
+<rect class="box" x="470" y="20" width="200" height="60"/><text class="b" x="480" y="42">Start container</text><text class="m" x="480" y="60">--env-file, bind + volumes</text>
+<rect class="box" x="700" y="20" width="170" height="60"/><text class="b" x="710" y="42">postCreateCommand</text><text class="m" x="710" y="60">post-create.sh</text>
+<path class="ln" marker-end="url(#arr9)" d="M210 50 L240 50"/><path class="ln" marker-end="url(#arr9)" d="M440 50 L470 50"/><path class="ln" marker-end="url(#arr9)" d="M670 50 L700 50"/>
+<path class="ln" marker-end="url(#arr9)" d="M785 80 L785 112 L150 112 L150 130"/>
+<polygon class="dec" points="150,130 250,170 150,210 50,170"/><text class="b" x="150" y="166" text-anchor="middle">.venv writable?</text><text class="m" x="150" y="182" text-anchor="middle">by harness user</text>
+<rect class="bad" x="10" y="250" width="280" height="64"/><text class="b" x="20" y="272">Exit 1 with a hint</text><text class="m" x="20" y="290">podman volume rm agent-harness-venv</text><text class="m" x="20" y="306">then rebuild</text>
+<path class="ln" marker-end="url(#arr9)" d="M150 210 L150 250"/><text class="m" x="160" y="238">no</text>
+<rect class="acc" x="340" y="140" width="250" height="60"/><text class="b" x="350" y="162">uv sync --frozen --group dev</text><text class="m" x="350" y="180">first run about 30 s, re-run 0 s</text>
+<path class="ln" marker-end="url(#arr9)" d="M250 170 L340 170"/><text class="m" x="276" y="164">yes</text>
+<polygon class="dec" points="715,130 815,170 715,210 615,170"/><text class="b" x="715" y="166" text-anchor="middle">first creation?</text><text class="m" x="715" y="182" text-anchor="middle">no .active-profile</text>
+<path class="ln" marker-end="url(#arr9)" d="M590 170 L615 170"/>
+<rect class="acc" x="560" y="250" width="310" height="64"/><text class="b" x="570" y="272">scripts/use-profile.sh PROFILE --no-smoke</text><text class="m" x="570" y="290">PROFILE = HARNESS_PROFILE or local</text><text class="m" x="570" y="306">keeps values already in .env, no model call</text>
+<path class="ln" marker-end="url(#arr9)" d="M715 210 L715 250"/><text class="m" x="725" y="238">yes</text><path class="ln" marker-end="url(#arr9)" d="M715 314 L715 330"/>
+<rect class="box" x="340" y="330" width="530" height="36"/><text class="m" x="350" y="353">Ready: prints the python and uv versions (both branches of the second decision end here)</text>
+<path class="ln" marker-end="url(#arr9)" d="M815 170 L850 170 L850 330"/><text class="m" x="822" y="164">no</text>
+</svg>
+<figcaption>Figure 9. Dev-container creation. The venv is a named volume so the Linux environment never mixes with a macOS <code>.venv</code> and installs survive rebuilds.</figcaption>
+</figure>
+<h4>Containerfile properties checked by gate 6 and by the tests</h4>
+<table>
+<tr><th>Property</th><th>Value</th><th>Where it is enforced</th></tr>
+<tr><td>Stages</td><td>Two; <code>pip</code> exists only in the build stage, only <code>/install</code> is copied</td><td>Lint warning for single-stage; <code>test_multi_stage_and_digest_pinned_base</code></td></tr>
+<tr><td>Base</td><td><code>python:3.12-slim</code> pinned by multi-arch index digest <code>sha256:5b5fe805...</code></td><td>Lint rule on <code>:latest</code>; ADR 12 and 21</td></tr>
+<tr><td>apt</td><td>git, curl, jq, ca-certificates at exact versions; lists removed</td><td>Lint warning; <code>test_apt_packages_pinned_and_cleaned</code></td></tr>
+<tr><td>User</td><td>Non-root <code>harness</code>, uid and gid 1000</td><td>Lint rules on <code>USER</code>; <code>test_runs_as_non_root_with_fixed_ids</code></td></tr>
+<tr><td>uv</td><td>PyPI wheel (glibc), not the musl image (ADR 22)</td><td><code>test_uv_is_glibc_wheel_not_musl_image</code></td></tr>
+<tr><td>Secrets</td><td>None baked in; <code>.env</code> arrives through <code>--env-file</code></td><td>Lint rule on <code>ENV</code>/<code>ARG</code>; <code>test_no_secrets_or_env_copy</code></td></tr>
+<tr><td>HEALTHCHECK</td><td><code>uv --version</code> and <code>/workspace</code> mounted; honoured with <code>--format docker</code></td><td>ADR 25</td></tr>
+</table>
+
+<h2 id="s8">8. Procedure for a live run</h2>
+<dl class="spec">
+<dt>Purpose</dt><dd>Run the real-model matrix without leaving real values in <code>.env</code>.</dd>
+<dt>Inputs</dt><dd>The placeholder <code>.env</code>, a running Ollama with <code>granite4.2:latest</code>.</dd>
+<dt>Outputs</dt><dd>A log in <code>output/</code> and an unchanged placeholder <code>.env</code>.</dd>
+<dt>Success criteria</dt><dd>Matrix exit 0, and <code>grep MODEL_NAME .env</code> shows <code>changeme-model-name</code> afterwards.</dd>
+<dt>Integration</dt><dd>Uses <a href="#s5-2">live-matrix.sh</a>. Never leave a real key or model in <code>.env</code> that is going to be shared; <code>.env</code> is git-ignored, but backups and copies are not.</dd>
+</dl>
 <pre><code>cp .env /tmp/env_keep
 # edit .env: host.containers.internal:9931 -&gt; localhost:11434, changeme-model-name -&gt; granite4.2:latest
 scripts/live-matrix.sh --all
 cp /tmp/env_keep .env
 grep MODEL_NAME .env      # must show changeme-model-name</code></pre>
+<p>On the host the URL is <code>localhost:11434</code>; inside the dev container it would be <code>host.containers.internal:11434</code> (Podman). For hosted or watsonx, run <code>scripts/use-profile.sh hosted</code> or <code>watsonx</code> and fill the placeholders; expect the first real run to need fixes, because these profiles have only offline tests.</p>
 
-<h2>7. Open items</h2>
+<h2 id="s9">9. Status verification checklist</h2>
+<dl class="spec">
+<dt>Purpose</dt><dd>Let a reader re-check, in a few minutes, every statement this document makes about the current state.</dd>
+<dt>Inputs</dt><dd>A shell in the project root; <code>.venv</code> synced; <code>git</code>.</dd>
+<dt>Outputs</dt><dd>Six exit codes and five state checks, each compared with the recorded value.</dd>
+<dt>Success criteria</dt><dd>All recorded values match. If one differs, the document is stale for that item; trust the command, not the page.</dd>
+<dt>Integration</dt><dd>The gate commands are those of <a href="#s3">section 3</a>; the live-run procedure is <a href="#s8">section 8</a>.</dd>
+</dl>
+
+<h3>9.1 Gate results recorded on 2026-12-09</h3>
 <table>
-<tr><th>Item</th><th>Status</th></tr>
-<tr><td>Hosted, watsonx, Langfuse</td><td>Unverified live</td></tr>
-<tr><td>Labs inside the dev container; VS Code reopen flow</td><td>Not exercised</td></tr>
-<tr><td>Recommended local model</td><td>Only <code>granite4.2</code> verified</td></tr>
-<tr><td>Repo license</td><td>Apache-2.0 is provisional</td></tr>
-<tr><td>ST-7 edits to <code>run_tests.sh</code> and <code>scan_secrets.sh</code></td><td>Need your review</td></tr>
-<tr><td><code>scripts/a2a.sh start</code> and <code>stop</code></td><td>No offline test</td></tr>
-<tr><td>llama.cpp tool-calling flags; stale path in <code>models.ini</code></td><td>Unverified</td></tr>
-<tr><td><code>scripts/github-push.sh</code></td><td>Written by you, not reviewed here</td></tr>
+<tr><th>#</th><th>Command (run one at a time)</th><th>Exit</th><th>Last output line recorded</th></tr>
+<tr><td>1</td><td><code>bash .bob/skills/test-gate/scripts/run_tests.sh .</code></td><td>0</td><td><code>OK: tests pass and every module has a test</code> (pytest: <code>267 passed, 10 deselected, 75 warnings in 38.40s</code>)</td></tr>
+<tr><td>2</td><td><code>.venv/bin/ruff check .</code></td><td>0</td><td><code>All checks passed!</code></td></tr>
+<tr><td>3</td><td><code>bash .bob/skills/secure-config/scripts/scan_secrets.sh .</code></td><td>0</td><td><code>OK: no hard-coded secrets found in .</code></td></tr>
+<tr><td>4</td><td><code>bash .bob/skills/project-audit/scripts/audit.sh .</code></td><td>0</td><td><code>AUDIT PASSED</code> (8 PASS lines)</td></tr>
+<tr><td>5</td><td><code>bash .bob/skills/git-hygiene/scripts/ensure_gitignore.sh --check .</code></td><td>0</td><td><code>OK: ./.gitignore has all required entries</code></td></tr>
+<tr><td>6</td><td><code>bash .bob/skills/container-images/scripts/lint_containerfile.sh .devcontainer/Containerfile</code></td><td>0</td><td><code>OK: .devcontainer/Containerfile</code></td></tr>
+</table>
+<p class="muted small">Capture the code with <code>echo "exit=$?"</code> on the line after the command, or redirect the output to a file first. Piping to <code>tail</code> or <code>head</code> reports the exit code of that command, not of the gate. A separate run of this page's own gates is listed at the end of the build report in the chat, not in this file.</p>
+
+<h3>9.2 State checks</h3>
+<table>
+<tr><th>Check</th><th>Recorded state</th><th>Command</th></tr>
+<tr><td>Processes running</td><td>None. Registry :8001, provider :8002 and consumer :7860 are all <code>down</code>; no process matches <code>cuga</code>.</td><td><code>scripts/a2a.sh status</code> and <code>pgrep -fl cuga</code></td></tr>
+<tr><td>Placeholder restoration</td><td><code>HARNESS_PROFILE=local</code>, <code>MODEL_NAME=changeme-model-name</code>, <code>OPENAI_BASE_URL=http://host.containers.internal:9931/v1</code></td><td><code>grep -E '^(HARNESS_PROFILE|MODEL_NAME|OPENAI_BASE_URL)=' .env</code></td></tr>
+<tr><td><code>.env</code> not tracked</td><td>Ignored by rule <code>.env</code></td><td><code>git check-ignore .env</code> prints <code>.env</code></td></tr>
+<tr><td>Commit state</td><td><code>main</code> equals <code>origin/main</code> at <code>ed5473a</code> ("update"), 169 tracked files. The user made these commits and pushes; the assistant ran neither <code>git commit</code> nor <code>git push</code>. The rebuilt <code>Docs/deployment-amp-testing-flow.html</code> differs from the committed copy and is not committed.</td><td><code>git status -sb</code>, <code>git log --oneline -3</code>, <code>git ls-files | wc -l</code></td></tr>
+<tr><td>Relative links resolve</td><td>The build of this page checked every <code>href</code> that points to a file or anchor in <code>Docs/</code> or the project root (result printed by the build script, see the chat report). The earlier doc-wide check found 28 relative links in 8 files, 3 with anchors, 0 broken.</td><td>Open this page from <code>Docs/</code> and follow the links in the header</td></tr>
+<tr><td>Test-count drift</td><td>267 and 10</td><td><code>.venv/bin/python -m pytest -q --collect-only | tail -n 3</code></td></tr>
+</table>
+<div class="warn"><b>Recorded before the last commit.</b> A bare <code>git status -s</code> before the user's last push listed <code>.bob/artifacts/</code> and this page as untracked. After the push both are tracked; the file content committed is the earlier, clipped version.</div>
+<h3>9.3 Printable checklist</h3>
+<ul class="check">
+<li>Run gates 1 to 6 one by one; each exits 0</li>
+<li><code>git status -sb</code> shows only the changes you expect</li>
+<li><code>scripts/a2a.sh status</code> shows all three endpoints <code>down</code></li>
+<li><code>grep MODEL_NAME .env</code> shows <code>changeme-model-name</code></li>
+<li><code>git check-ignore .env</code> prints <code>.env</code></li>
+<li>No generated report with a real key or private document text in <code>output/</code> before the folder is shared</li>
+</ul>
+
+<h2 id="s10">10. Open items and limits</h2>
+<table>
+<tr><th>Item</th><th>Status</th><th>Effect on this document</th></tr>
+<tr><td><code>hosted</code> and <code>watsonx</code> against real services</td><td><span class="tag">unverified</span> offline tests only</td><td>B1 and C1 figures are dry runs on Ollama. Treat them as wiring checks.</td></tr>
+<tr><td>Langfuse tracing</td><td><span class="tag">unverified</span> never connected</td><td>ADR 62 describes the optional path only.</td></tr>
+<tr><td>Labs inside the dev container; VS Code reopen flow</td><td>Not exercised</td><td>Section 7 rests on <code>devcontainer up</code> with Podman and the smoke test inside the image.</td></tr>
+<tr><td>Local model recommendation</td><td>Only <code>granite4.2</code> verified (<code>llama3.2</code> used in one B1 dry run)</td><td>Token and timing figures are model-specific.</td></tr>
+<tr><td>Repository license</td><td>Apache-2.0 is provisional</td><td>README License section.</td></tr>
+<tr><td>ST-7 edits to <code>run_tests.sh</code> and <code>scan_secrets.sh</code></td><td>Need the user's review</td><td>They changed what gates 1 and 3 skip: <code>_*</code> folders and <code>.run</code>. The excerpts above show the edited text.</td></tr>
+<tr><td><code>scripts/a2a.sh start</code> and <code>stop</code></td><td>No offline test; exercised by hand and by the live Lab 5 test</td><td>Lab 5 is outside the matrix.</td></tr>
+<tr><td>llama.cpp tool-calling flags; stale model path in the user's <code>models.ini</code></td><td>Unverified</td><td>Only Ollama is proven for tool calls.</td></tr>
+<tr><td><code>scripts/github-push.sh</code></td><td>Written by the user, not reviewed here</td><td>None.</td></tr>
+<tr><td>No host mount for <code>~/.cache/cuga</code></td><td>Known</td><td>The embedding cache is lost on a container rebuild; Lab 6 then needs internet again.</td></tr>
+<tr><td>Name-based test check</td><td>Design limit</td><td>Gate 1 proves a test file exists for each module, not that it covers it.</td></tr>
+<tr><td>Rendering of this page</td><td>Partly checked</td><td>A script checked tag balance, unique ids, 98 links and anchors, the 9 SVG <code>viewBox</code> attributes and that all 20 code excerpts equal their source lines. Headless Chrome rendered all 9 diagrams, and each was looked at. The full page was not read in a browser, and no HTML5 validator was run: <code>tidy</code> does not know the HTML5 elements and rejected the file for that reason.</td></tr>
+</table>
+
+<h2 id="s11">11. Cross-reference index</h2>
+<table>
+<tr><th>Topic</th><th>Section here</th><th>Source in the repository</th></tr>
+<tr><td>Nine-step plan and hand-off notes</td><td><a href="#s2">2</a></td><td><a href="agent-harness-devcontainer-plan.md">Docs/agent-harness-devcontainer-plan.md</a></td></tr>
+<tr><td>Open items list of the plan</td><td><a href="#s10">10</a></td><td><a href="agent-harness-devcontainer-plan.md#12-decisions-taken-assumptions-open-items">plan, section 12</a></td></tr>
+<tr><td>Decisions (ADR 1-63)</td><td>2, 5, 7</td><td><a href="Architecture.md">Docs/Architecture.md</a></td></tr>
+<tr><td>What has actually been run</td><td><a href="#s5-4">5.4</a>, <a href="#s10">10</a></td><td><a href="instructor-notes.md#evidence-what-has-actually-been-run">Docs/instructor-notes.md, Evidence</a></td></tr>
+<tr><td>Fixes for failing setups</td><td><a href="#s7">7</a>, <a href="#s8">8</a></td><td><a href="troubleshooting.md">Docs/troubleshooting.md</a></td></tr>
+<tr><td>First ten minutes per scenario</td><td><a href="#s5">5</a></td><td><a href="Quickstart.md">Docs/Quickstart.md</a></td></tr>
+<tr><td>Scenario folders and contract</td><td><a href="#s2-6">2.6</a></td><td><a href="../scenarios/README.md">scenarios/README.md</a>, <a href="../scenarios/local/README.md">local</a>, <a href="../scenarios/hosted/README.md">hosted</a>, <a href="../scenarios/watsonx/README.md">watsonx</a></td></tr>
+<tr><td>Lab map and checkpoints</td><td><a href="#s5">5</a></td><td><a href="../labs/README.md">labs/README.md</a>, <a href="../labs/scenario-labs/README.md">labs/scenario-labs/README.md</a></td></tr>
+<tr><td>Project overview and License</td><td><a href="#status-banner">banner</a></td><td><a href="../README.md">README.md</a></td></tr>
+<tr><td>Gate scripts</td><td><a href="#g1">1</a> <a href="#g2">2</a> <a href="#g3">3</a> <a href="#g4">4</a> <a href="#g5">5</a> <a href="#g6">6</a></td><td><code>.bob/skills/*/scripts/*.sh</code>, <code>pyproject.toml</code></td></tr>
 </table>
 
 <footer>Made with IBM Bob</footer>
 </main>
 </body>
 </html>
+
+
+
+
