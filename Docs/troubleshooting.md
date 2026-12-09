@@ -29,6 +29,7 @@ flowchart TD
 | A change to `pyproject.toml` has no effect | The lock file is stale | `uv lock && uv sync --group dev`; never use `pip` here |
 | Port in use | 7860, 8001, 8002 taken; on macOS 5000 belongs to AirDrop | Change `APP_PORT`, `REGISTRY_PORT`, `PROVIDER_PORT`, `CONSUMER_PORT` in `.env`; never 5000 |
 | `host.containers.internal` does not resolve | Running on the host, not in the container | On the host use `localhost`; in the container use the alias (ADR 14) |
+| Web UI answers `Error: Agent request failed (ref <id>)` | The ref only hides the cause. Find it: `grep <id> .run/app.log` gives `Agent event stream failed (OpenAIConnectionError)`; a few lines up, `nodename nor servname provided` means the app (started on the host by `scripts/start.sh`) uses `OPENAI_BASE_URL=http://host.containers.internal:...`, a name that only resolves inside the container. A placeholder `MODEL_NAME=changeme-model-name` fails the same way at the next step | On the host, set `OPENAI_BASE_URL` and `LLM_BASE_URL` to `http://localhost:11434/v1` (Ollama) or `http://localhost:9931/v1` (llama.cpp) and `MODEL_NAME` to a model the server lists, then `scripts/stop.sh && scripts/start.sh`. Or start the app inside the dev container, where the alias resolves |
 
 ## Labs
 | Symptom | Cause | Fix |
@@ -44,7 +45,7 @@ flowchart TD
 | `cuga viz` fails | It needs the `cuga-viz` package, which is not on PyPI (ADR 42) | Lab 3 prints the steps as text and saves them to `output/` |
 | A tool times out | Sandbox runs each block for at most 30 s by default | `DYNACONF_ADVANCED_FEATURES__SANDBOX_EXECUTION_TIMEOUT=<seconds>` |
 | Lab 6 fails at ingest | The embedding model or a tokenizer file is not cached and there is no internet (ADR 55, 60) | Run Lab 6 once online; the cache is `~/.cache/cuga/fastembed`, lost when the container is rebuilt |
-| Lab 6 answer has no `[1] file` source | The model did not search or did not cite `[sN]` ids (ADR 56, 57) | Use a tool-capable model; check the raw answer, not only that the lab exits 0 |
+| Lab 6 answer has no `[1] file` source | Retrieval ran first (ADR 64), so the model ignored the `[1]`-`[3]` context or, with nothing retrieved, did not search or cite `[sN]` ids (ADR 56, 57) | Use a tool-capable model; check the raw answer, not only that the lab exits 0 |
 | `chat/completions` returns 500 while `/v1/models` is 200 (llama.cpp) | The router loads the model on the first request and the model path may be stale (ADR 17) | Check the server's model list and path; retry after the model loads |
 
 ## Lab 5 (A2A)

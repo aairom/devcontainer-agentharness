@@ -90,5 +90,6 @@ default mode this small model printed the tool call as its answer and nothing wa
 |---|---|
 | Hangs on "Indexing documents" | First run downloading the embedding model; wait, or check your network. |
 | `could not index <file>` | Unsupported or unreadable file. Remove it from `input/` or convert it to `.md`. |
-| `(none - the answer did not cite a document)` | The model did not call the search tool. Use a model with reliable tool calling. |
+| `(none - the answer did not cite a retrieved chunk)` | The harness retrieved chunks, but the answer has no `[1]`-`[3]` that points at one. The model ignored the context; use a model that follows instructions, and read the raw answer. |
+| `(none - the answer did not cite a document)` | Nothing was retrieved (empty store or no match) and the model did not search either. Check the `Retrieved before the model was asked` list. |
 | Answer cites `[1]` but says something the file does not | Small models paraphrase loosely; compare the snippet with the claim. |
