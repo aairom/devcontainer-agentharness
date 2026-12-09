@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 6 (stretch) - Knowledge with citations - agent harness lab</title>
+<style>
+
+:root{--bg:#fff;--surface:#f7f8fa;--border:#e5e7eb;--text:#1f2328;--muted:#57606a;--accent:#3b82d4;--second:#7c5cd8}
+*{box-sizing:border-box}
+html{scroll-behavior:auto}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 -apple-system,"Segoe UI",system-ui,sans-serif}
+main{max-width:920px;margin:0 auto;padding:32px 20px 48px}
+h1{font-size:28px;margin:0 0 4px}
+h2{font-size:21px;margin:44px 0 8px;padding-top:14px;border-top:2px solid var(--border)}
+h3{font-size:16.5px;margin:30px 0 6px;padding-top:10px;border-top:1px solid var(--border)}
+h4{font-size:14.5px;margin:18px 0 4px}
+p{margin:8px 0}
+ul,ol{margin:6px 0;padding-left:22px}
+a{color:var(--accent)}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.note{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--accent);padding:10px 14px;margin:14px 0}
+.warn{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--second);padding:10px 14px;margin:14px 0}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}
+th,td{border:1px solid var(--border);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background:var(--surface);padding:1px 4px;border:1px solid var(--border)}
+pre{background:var(--surface);border:1px solid var(--border);padding:10px 12px;overflow-x:auto;font-size:12.5px;line-height:1.5;margin:4px 0 12px}
+pre code{background:none;border:0;padding:0;font-size:12.5px}
+p.src{font-size:12px;color:var(--muted);margin:14px 0 0}
+p.src code{font-size:12px}
+figure{margin:16px 0;padding:0}
+figcaption{font-size:13px;color:var(--muted);margin-top:4px}
+svg.diagram{display:block;width:100%;height:auto;background:var(--bg);border:1px solid var(--border)}
+svg text{font-family:-apple-system,"Segoe UI",system-ui,sans-serif;font-size:12px;fill:var(--text)}
+svg .m{fill:var(--muted);font-size:11px}
+svg .b{font-weight:600}
+svg .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px}
+svg .box{fill:var(--surface);stroke:#b8bfc7;stroke-width:1}
+svg .acc{fill:#fff;stroke:var(--accent);stroke-width:1.5}
+svg .sec{fill:#fff;stroke:var(--second);stroke-width:1.5}
+svg .dec{fill:#fff;stroke:var(--second);stroke-width:1.5}
+svg .bad{fill:#fff;stroke:#b8bfc7;stroke-width:1;stroke-dasharray:4 3}
+svg .grp{fill:none;stroke:#b8bfc7;stroke-dasharray:4 3}
+svg .ln{stroke:var(--muted);stroke-width:1.2;fill:none}
+svg .dash{stroke:var(--muted);stroke-width:1.2;fill:none;stroke-dasharray:4 3}
+.toc{background:var(--surface);border:1px solid var(--border);padding:12px 18px;margin:18px 0}
+.toc ol{columns:2;column-gap:32px;margin:4px 0}
+.toc li{break-inside:avoid;margin:2px 0}
+.toc ol ol{columns:1;margin:2px 0 4px;font-size:13.5px}
+section.mod{margin:0}
+dl.spec{display:grid;grid-template-columns:150px 1fr;margin:8px 0;border:1px solid var(--border)}
+dl.spec dt{background:var(--surface);font-weight:600;padding:6px 10px;border-bottom:1px solid var(--border);font-size:13.5px}
+dl.spec dd{margin:0;padding:6px 10px;border-bottom:1px solid var(--border)}
+dl.spec dt:last-of-type,dl.spec dd:last-of-type{border-bottom:0}
+dl.spec dd ul{margin:2px 0;padding-left:18px}
+.tag{display:inline-block;font-size:11.5px;border:1px solid var(--border);background:var(--surface);padding:0 6px;margin-right:4px;color:var(--muted)}
+ul.check{list-style:none;padding-left:0}
+ul.check li{padding:4px 0;border-bottom:1px solid var(--border)}
+ul.check li:before{content:"[ ] ";font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--muted)}
+footer{margin-top:44px;padding-top:10px;border-top:1px solid var(--border);text-align:center;font-size:12px;color:var(--muted)}
+@media (max-width:640px){.toc ol{columns:1}dl.spec{grid-template-columns:1fr}dl.spec dt{border-bottom:0}}
+@media print{pre{white-space:pre-wrap}}
+
+.pager{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px;margin:6px 0 14px}
+.pager a{white-space:nowrap}
+svg .acc2{fill:#fff;stroke:var(--accent);stroke-width:1.5;stroke-dasharray:5 3}
+svg .lbl{font-size:11px;fill:var(--muted)}
+svg .t{font-weight:600}
+.toc ol{columns:2}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Lab 6 (stretch) - Knowledge with citations</h1>
+<p class="muted">Knowledge from input/, with citations.</p>
+<div class="pager"><a href="index.html">Index</a> <a href="lab-05-a2a.html">&larr; Agents over A2A</a> <a href="lab-a1-airgap-drill.html">A1 Air-gap drill &rarr;</a> <a href="../../labs/06-stretch-knowledge/README.md">README</a> <a href="../../labs/06-stretch-knowledge/lab.py">lab.py</a> <a href="../Architecture.md">Architecture.md</a> <a href="../deployment-amp-testing-flow.html">Deployment and testing flow</a></div></header>
+
+<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#s1">Module card</a></li><li><a href="#s2">Objective</a></li><li><a href="#s3">Run</a></li><li><a href="#s4">What happens</a></li><li><a href="#s5">Source code of the lab</a></li><li><a href="#s6">Embedding model (read this)</a></li><li><a href="#s7">Expected output</a></li><li><a href="#s8">Beyond this lab</a></li><li><a href="#s9">Checkpoint questions</a></li><li><a href="#s10">Common errors</a></li></ol></nav>
+<h2 id="s1">1. Module card</h2>
+<dl class="spec"><dt>Level / time</dt><dd>stretch, 20 min</dd><dt>Needs</dt><dd>Lab 1 done; the first run needs internet access once.</dd><dt>Purpose</dt><dd>Let the agent answer from your own documents and show which file and section each claim came from.</dd><dt>Inputs</dt><dd><ul><li>Lab 1 done; internet access once for the embedding model (about 190 MB, <code>intfloat/multilingual-e5-small</code>)</li><li>Documents anywhere under <code>input/</code> (read recursively), else the two files in <code>sample/</code></li></ul></dd><dt>Outputs</dt><dd><ul><li>Answer with numbered citations and a source list (file, section, score, snippet)</li><li><code>output/YYYYmmdd_HHMMSS_lab6_answer.txt</code></li></ul></dd><dt>Dependencies</dt><dd><ul><li>CUGA knowledge engine and <code>fastembed</code></li><li><code>execution_mode="function_calling"</code> (granite printed the tool call as text otherwise)</li><li>Cache <code>~/.cache/cuga/fastembed</code>, lost on a container rebuild</li></ul></dd><dt>Success criteria</dt><dd><ul><li>The sources list is not empty</li><li>Each cited snippet supports the claim it is attached to</li></ul></dd><dt>Evidence level</dt><dd>verified live: Ollama granite4.2:latest, scripts/live-matrix.sh --all (7 passed in 183 s; log output/20261209_154847_live_matrix_local.txt, git-ignored) (about 50 s; two runs cited both sample files); 5 offline tests; 5 offline tests</dd><dt>Integration points</dt><dd><ul><li>Lab A1 lists this embedding model in its preload checklist</li><li><code>input/</code> and <code>output/</code> rules: see <a href="../Architecture.md">Architecture.md</a></li></ul></dd></dl>
+<h2 id="s2">2. Objective</h2>
+<p>Let the agent answer from your own documents and show which file and section each claim came from.</p>
+<h2 id="s3">3. Run</h2>
+<pre><code>scripts/run-lab.sh 6</code></pre>
+<p>Put your own documents (<code>.md</code>, <code>.txt</code>, <code>.pdf</code>, <code>.docx</code>, <code>.html</code>) anywhere under <code>input/</code>; the lab reads it <b>recursively</b>. When <code>input/</code> has no usable file, the lab indexes the two sample files in <code>labs/06-stretch-knowledge/sample/</code> (travel policy and expense claims), so it always runs. The answer is saved to <code>output/</code> as <code>YYYYmmdd_HHMMSS_lab6_answer.txt</code>.</p>
+<p>To ask your own question, edit <code>QUESTION</code> in <code>lab.py</code>.</p>
+<h2 id="s4">4. What happens</h2>
+<figure><svg class="diagram" viewBox="0 0 920 300" role="img" aria-labelledby="d-lab6-t d-lab6-d"><title id="d-lab6-t">Lab 6 knowledge with citations</title><desc id="d-lab6-d">Documents from input or sample are ingested: split and embedded into a temporary vector store. The question goes to the agent, which calls knowledge_search_knowledge. The store returns top chunks with cite ids and the agent writes an answer with numbered citations. A first run downloads the embedding model.</desc><defs><marker id="arr7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#57606a"></path></marker></defs><rect class="box" x="20" y="30" width="170" height="56" rx="3"/><text x="105" y="55" text-anchor="middle" class="t">input/ or sample/</text><text x="105" y="69" text-anchor="middle">md txt pdf docx html</text><rect class="acc" x="250" y="30" width="150" height="56" rx="3"/><text x="325" y="55" text-anchor="middle" class="t">ingest</text><text x="325" y="69" text-anchor="middle">split + embed</text><rect class="sec" x="470" y="30" width="170" height="56" rx="3"/><text x="555" y="55" text-anchor="middle" class="t">vector store</text><text x="555" y="69" text-anchor="middle">temporary folder</text><rect class="bad" x="230" y="150" width="190" height="56" rx="3"/><text x="325" y="175" text-anchor="middle" class="t">embedding model</text><text x="325" y="189" text-anchor="middle">fastembed, ~190 MB</text><rect class="box" x="20" y="203" width="150" height="44" rx="3"/><text x="95" y="222" text-anchor="middle">question</text><text x="95" y="236" text-anchor="middle">QUESTION</text><rect class="acc" x="470" y="190" width="200" height="70" rx="3"/><text x="570" y="215" text-anchor="middle" class="t">agent</text><text x="570" y="229" text-anchor="middle">enable_knowledge</text><text x="570" y="243" text-anchor="middle">enable_citations</text><rect class="box" x="730" y="220" width="170" height="45" rx="3"/><text x="815" y="239.5" text-anchor="middle" class="t">answer [1] [2]</text><text x="815" y="253.5" text-anchor="middle">result.sources</text><path class="ln" marker-end="url(#arr7)" d="M190 58 L250 58"/><path class="ln" marker-end="url(#arr7)" d="M400 58 L470 58"/><path class="dash" marker-end="url(#arr7)" d="M294.98 150 L295 86"/><text class="m" x="303" y="135" text-anchor="end">first run only</text><path class="ln" marker-end="url(#arr7)" d="M170 225 L470 225"/><path class="ln" marker-end="url(#arr7)" d="M521 190 L521 86"/><text class="m" x="515" y="135" text-anchor="end">knowledge_search_knowledge</text><path class="ln" marker-end="url(#arr7)" d="M640 58 L700 58 L700 207.5 L670 207.5"/><text class="m" x="706" y="130" text-anchor="start">top chunks + cite ids</text><path class="ln" marker-end="url(#arr7)" d="M670 242.5 L730 242.5"/></svg><figcaption>Lab 6: the model cites [s1]; CUGA turns that into numbered sources with file, section and score.</figcaption></figure><ul><li><code>CugaAgent(enable_knowledge=True, enable_citations=True)</code> adds one tool, <code>knowledge_search_knowledge</code>.</li><li><code>agent.knowledge.ingest(...)</code> splits each file into chunks and stores one vector per chunk.</li><li>The model cites chunks with <code>[s1]</code>; CUGA turns that into numbered <code>[1]</code> and fills <code>result.sources</code> (file, section, score, snippet).</li><li>The store is a temporary folder, so each run starts clean and nothing is written to <code>.cuga/</code>. Knowledge is off by default in CUGA; the lab switches it on only for its own run.</li></ul>
+<h2 id="s5">5. Source code of the lab</h2>
+<p>The excerpts are copied by line range from <a href="../../labs/06-stretch-knowledge/lab.py">lab.py</a>.</p><p>Switching the knowledge engine on for one run and restoring it afterwards.</p>
+<p class="src">labs/06-stretch-knowledge/lab.py, lines 34-65 (verbatim)</p>
+<pre><code>@contextmanager
+def knowledge_settings(persist_dir: str | Path) -&gt; Iterator[None]:
+    """Switch the knowledge engine on and point its store at ``persist_dir`` (restored afterwards).
+
+    Like the feature flags in Lab 3, CUGA reads these once when ``cuga.config`` is first imported, so the live
+    setting is changed as well as the environment variable.
+    """
+    wanted = {"enabled": "true", "persist_dir": str(persist_dir)}
+    old_env = {name: os.environ.get(ENV_PREFIX + name.upper()) for name in wanted}
+    for name, value in wanted.items():
+        os.environ[ENV_PREFIX + name.upper()] = value
+    old_live: dict[str, Any] = {}
+    live = "cuga.config" in sys.modules
+    if live:
+        from cuga.config import settings
+
+        for name, value in wanted.items():
+            old_live[name] = settings.get(f"knowledge.{name}", None)
+            settings.set(f"knowledge.{name}", True if name == "enabled" else value)
+    try:
+        yield
+    finally:
+        for name, previous in old_env.items():
+            if previous is None:
+                os.environ.pop(ENV_PREFIX + name.upper(), None)
+            else:
+                os.environ[ENV_PREFIX + name.upper()] = previous
+        if live:
+            from cuga.config import settings
+
+            for name, previous in old_live.items():
+                settings.set(f"knowledge.{name}", previous)</code></pre><p>Where documents come from.</p>
+<p class="src">labs/06-stretch-knowledge/lab.py, lines 68-73 (verbatim)</p>
+<pre><code>def collect_documents(input_dir: str | Path | None = None, sample_dir: str | Path = SAMPLE_DIR) -&gt; tuple[list[Path], str]:
+    """Documents to index and where they came from: ``input/`` if it has any, else the bundled samples."""
+    found = iter_input_files(input_dir, DOCUMENT_SUFFIXES)
+    if found:
+        return found, "input/"
+    return iter_input_files(sample_dir, DOCUMENT_SUFFIXES), "labs/06-stretch-knowledge/sample/"</code></pre><p>The agent and the ingest.</p>
+<p class="src">labs/06-stretch-knowledge/lab.py, lines 76-96 (verbatim)</p>
+<pre><code>def build_knowledge_agent(settings: Any, sdk: Any | None = None) -&gt; Any:
+    """An agent whose only tool is the knowledge search, with numbered citations switched on.
+
+    ``function_calling`` is required: in the default mode a small model (granite4.2) printed the tool call as its
+    answer instead of running it, so nothing was searched and nothing was cited.
+    """
+    return build_agent(
+        settings, tools=[], execution_mode="function_calling", enable_knowledge=True, enable_citations=True,
+        sdk=sdk, **ISOLATED_POLICIES,
+    )
+
+
+async def ingest_documents(agent: Any, files: list[Path]) -&gt; list[str]:
+    """Index each file for the agent. Returns the file names; raises if the engine could not index one."""
+    names = []
+    for path in files:
+        report = await agent.knowledge.ingest(str(path), scope="agent")
+        if report.get("failed_files"):
+            raise RuntimeError(f"could not index {path.name}: {report}")
+        names.append(path.name)
+    return names</code></pre><p>The report: answer, then numbered sources.</p>
+<p class="src">labs/06-stretch-knowledge/lab.py, lines 104-117 (verbatim)</p>
+<pre><code>def format_report(question: str, result: Any, origin: str, indexed: list[str]) -&gt; str:
+    """Question, answer and the numbered source list as text."""
+    lines = [f"Documents ({origin}): {', '.join(indexed) or '(none)'}", f"Question: {question}", "", f"Answer: {result.answer}"]
+    if result.error:
+        lines.append(f"Error: {result.error}")
+    lines += ["", "Sources:"]
+    if not result.sources:
+        lines.append("  (none - the answer did not cite a document)")
+    for source in result.sources:
+        where = source.get("section_path") or "-"
+        snippet = " ".join(str(source.get("snippet", "")).split())[:90]
+        lines.append(f"  [{source['n']}] {source['filename']} &gt; {where}  (score {source.get('score', 0):.2f})")
+        lines.append(f"      {snippet}")
+    return "\n".join(lines)</code></pre><p>One run from ingest to report.</p>
+<p class="src">labs/06-stretch-knowledge/lab.py, lines 120-131 (verbatim)</p>
+<pre><code>async def run_lab(settings: Any, store_dir: str | Path, question: str = QUESTION, input_dir: str | Path | None = None,
+                  sdk: Any | None = None) -&gt; str:
+    """Index the documents into a fresh store, ask the question, return the text report."""
+    files, origin = collect_documents(input_dir)
+    with knowledge_settings(store_dir):
+        agent = build_knowledge_agent(settings, sdk=sdk)
+        try:
+            indexed = await ingest_documents(agent, files)
+            result = await answer_with_citations(agent, question)
+        finally:
+            await agent.aclose()
+    return format_report(question, result, origin, indexed)</code></pre>
+<h2 id="s6">6. Embedding model (read this)</h2>
+<p>Retrieval needs an embedding model. CUGA uses <code>fastembed</code> and downloads a small model (about 190 MB) from Hugging Face on the first ingest (<code>intfloat/multilingual-e5-small</code>), then caches it in <code>~/.cache/cuga/fastembed</code>. Inside the dev container that folder is not kept across rebuilds, so a rebuilt container downloads it again. So the <b>first run needs internet access</b>; after that it works offline. Only the embedder is downloaded: your documents and questions stay on this machine, and the chat model is still the one from your profile. The first ingest also takes 10-15 s because the document parser starts up.</p>
+<h2 id="s7">7. Expected output</h2>
+<pre><code>Documents (labs/06-stretch-knowledge/sample/): expense_claims.md, travel_policy.md
+Question: What is the daily meal allowance, and who has to approve a business class flight?
+
+Answer: The daily meal allowance is 60 euros [1]. Business class flights require written approval from a vice president [2].
+
+Sources:
+  [1] travel_policy.md &gt; Travel policy › Meals and lodging  (score 0.64)
+      Travel policy Meals and lodging The daily meal allowance is 60 euros. Hotels are capped at
+  [2] travel_policy.md &gt; Travel policy  (score 0.65)
+      Travel policy Employees may book economy flights for trips under 6 hours. Business class n</code></pre>
+<p>(Real output of Ollama <code>granite4.2:latest</code>, about 50 s.) The lab builds the agent in <code>function_calling</code> mode; in the default mode this small model printed the tool call as its answer and nothing was searched.</p>
+<h2 id="s8">8. Beyond this lab</h2>
+<ul><li><b>Events service:</b> CUGA ships a separate events service (<code>CUGA_EVENTS_ENABLED</code>, used by the consumer in Lab 5) that can trigger runs on a schedule, for example a recurring report over these documents.</li><li><b>Evolve memory:</b> CUGA can keep what it learned across runs (the <code>cuga[evolve]</code> family of features). It is not part of the baseline and is not tested here.</li></ul>
+<h2 id="s9">9. Checkpoint questions</h2>
+<ol><li>Which sentence of the answer is *not* supported by a source, if any? How would you find out?</li><li>What happens to the answer if you delete <code>travel_policy.md</code> from the store? Try a question it alone could answer.</li><li>Why does a citation make a wrong answer easier to catch than a plain answer?</li></ol>
+<h2 id="s10">10. Common errors</h2>
+<table><tr><th>Message</th><th>Cause and fix</th></tr><tr><td>Hangs on "Indexing documents"</td><td>First run downloading the embedding model; wait, or check your network.</td></tr><tr><td><code>could not index &lt;file&gt;</code></td><td>Unsupported or unreadable file. Remove it from <code>input/</code> or convert it to <code>.md</code>.</td></tr><tr><td><code>(none - the answer did not cite a document)</code></td><td>The model did not call the search tool. Use a model with reliable tool calling.</td></tr><tr><td>Answer cites <code>[1]</code> but says something the file does not</td><td>Small models paraphrase loosely; compare the snippet with the claim.</td></tr></table>
+<footer>Made with IBM Bob</footer>
+</main>
+</body>
+</html>

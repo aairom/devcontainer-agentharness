@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Labs index - agent harness lab</title>
+<style>
+
+:root{--bg:#fff;--surface:#f7f8fa;--border:#e5e7eb;--text:#1f2328;--muted:#57606a;--accent:#3b82d4;--second:#7c5cd8}
+*{box-sizing:border-box}
+html{scroll-behavior:auto}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 -apple-system,"Segoe UI",system-ui,sans-serif}
+main{max-width:920px;margin:0 auto;padding:32px 20px 48px}
+h1{font-size:28px;margin:0 0 4px}
+h2{font-size:21px;margin:44px 0 8px;padding-top:14px;border-top:2px solid var(--border)}
+h3{font-size:16.5px;margin:30px 0 6px;padding-top:10px;border-top:1px solid var(--border)}
+h4{font-size:14.5px;margin:18px 0 4px}
+p{margin:8px 0}
+ul,ol{margin:6px 0;padding-left:22px}
+a{color:var(--accent)}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.note{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--accent);padding:10px 14px;margin:14px 0}
+.warn{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--second);padding:10px 14px;margin:14px 0}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}
+th,td{border:1px solid var(--border);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background:var(--surface);padding:1px 4px;border:1px solid var(--border)}
+pre{background:var(--surface);border:1px solid var(--border);padding:10px 12px;overflow-x:auto;font-size:12.5px;line-height:1.5;margin:4px 0 12px}
+pre code{background:none;border:0;padding:0;font-size:12.5px}
+p.src{font-size:12px;color:var(--muted);margin:14px 0 0}
+p.src code{font-size:12px}
+figure{margin:16px 0;padding:0}
+figcaption{font-size:13px;color:var(--muted);margin-top:4px}
+svg.diagram{display:block;width:100%;height:auto;background:var(--bg);border:1px solid var(--border)}
+svg text{font-family:-apple-system,"Segoe UI",system-ui,sans-serif;font-size:12px;fill:var(--text)}
+svg .m{fill:var(--muted);font-size:11px}
+svg .b{font-weight:600}
+svg .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px}
+svg .box{fill:var(--surface);stroke:#b8bfc7;stroke-width:1}
+svg .acc{fill:#fff;stroke:var(--accent);stroke-width:1.5}
+svg .sec{fill:#fff;stroke:var(--second);stroke-width:1.5}
+svg .dec{fill:#fff;stroke:var(--second);stroke-width:1.5}
+svg .bad{fill:#fff;stroke:#b8bfc7;stroke-width:1;stroke-dasharray:4 3}
+svg .grp{fill:none;stroke:#b8bfc7;stroke-dasharray:4 3}
+svg .ln{stroke:var(--muted);stroke-width:1.2;fill:none}
+svg .dash{stroke:var(--muted);stroke-width:1.2;fill:none;stroke-dasharray:4 3}
+.toc{background:var(--surface);border:1px solid var(--border);padding:12px 18px;margin:18px 0}
+.toc ol{columns:2;column-gap:32px;margin:4px 0}
+.toc li{break-inside:avoid;margin:2px 0}
+.toc ol ol{columns:1;margin:2px 0 4px;font-size:13.5px}
+section.mod{margin:0}
+dl.spec{display:grid;grid-template-columns:150px 1fr;margin:8px 0;border:1px solid var(--border)}
+dl.spec dt{background:var(--surface);font-weight:600;padding:6px 10px;border-bottom:1px solid var(--border);font-size:13.5px}
+dl.spec dd{margin:0;padding:6px 10px;border-bottom:1px solid var(--border)}
+dl.spec dt:last-of-type,dl.spec dd:last-of-type{border-bottom:0}
+dl.spec dd ul{margin:2px 0;padding-left:18px}
+.tag{display:inline-block;font-size:11.5px;border:1px solid var(--border);background:var(--surface);padding:0 6px;margin-right:4px;color:var(--muted)}
+ul.check{list-style:none;padding-left:0}
+ul.check li{padding:4px 0;border-bottom:1px solid var(--border)}
+ul.check li:before{content:"[ ] ";font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--muted)}
+footer{margin-top:44px;padding-top:10px;border-top:1px solid var(--border);text-align:center;font-size:12px;color:var(--muted)}
+@media (max-width:640px){.toc ol{columns:1}dl.spec{grid-template-columns:1fr}dl.spec dt{border-bottom:0}}
+@media print{pre{white-space:pre-wrap}}
+
+.pager{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px;margin:6px 0 14px}
+.pager a{white-space:nowrap}
+svg .acc2{fill:#fff;stroke:var(--accent);stroke-width:1.5;stroke-dasharray:5 3}
+svg .lbl{font-size:11px;fill:var(--muted)}
+svg .t{font-weight:600}
+.toc ol{columns:2}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Labs: agent harness teaching lab</h1>
+<p class="muted">One page per lab. Labs 0-6 run unchanged under the three LLM profiles <code>local</code>, <code>hosted</code> and <code>watsonx</code>; A1, B1 and C1 each belong to one profile. Every diagram is inline SVG with its own <code>viewBox</code> and arrowhead marker.</p>
+<div class="pager"><a href="../deployment-amp-testing-flow.html">Deployment and testing flow</a> <a href="../Architecture.md">Architecture.md</a> <a href="../Quickstart.md">Quickstart.md</a> <a href="../../labs/README.md">labs/README.md</a> <a href="../../labs/scenario-labs/README.md">scenario-labs/README.md</a></div></header>
+<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#s1">The ten labs</a></li><li><a href="#s2">Progression</a></li><li><a href="#s3">What was verified where</a></li><li><a href="#s4">Checkpoint index</a></li></ol></nav>
+<h2 id="s1">1. The ten labs</h2>
+<table><tr><th>Lab</th><th>Level</th><th>Time</th><th>Profile</th><th>Idea</th></tr><tr><td><a href="lab-00-hello-harness.html">Hello harness</a></td><td>beginner</td><td>10 min</td><td>all profiles</td><td>The harness is a loop: model, tool, result, answer.</td></tr><tr><td><a href="lab-01-hello-agent.html">Hello agent</a></td><td>beginner</td><td>10 min</td><td>all profiles</td><td>The same task with CUGA owning the loop.</td></tr><tr><td><a href="lab-02-policies.html">Policies</a></td><td>intermediate</td><td>15 min</td><td>all profiles</td><td>Intent guard and human tool approval.</td></tr><tr><td><a href="lab-03-observability.html">Observability</a></td><td>intermediate</td><td>15 min</td><td>all profiles</td><td>Run receipt and trajectory.</td></tr><tr><td><a href="lab-04-supervisor.html">Supervisor</a></td><td>advanced</td><td>20 min</td><td>all profiles</td><td>Supervisor with specialist agents.</td></tr><tr><td><a href="lab-05-a2a.html">Agents over A2A</a></td><td>advanced</td><td>25 min</td><td>all profiles</td><td>Agents talking over A2A.</td></tr><tr><td><a href="lab-06-stretch-knowledge.html">Knowledge with citations</a></td><td>stretch</td><td>20 min</td><td>all profiles</td><td>Knowledge from input/, with citations.</td></tr><tr><td><a href="lab-a1-airgap-drill.html">A1 Air-gap drill</a></td><td>intermediate</td><td>10 min</td><td>local</td><td>Prove the harness works with the network off.</td></tr><tr><td><a href="lab-b1-cost-lens.html">B1 Cost lens</a></td><td>intermediate</td><td>10 min</td><td>hosted</td><td>Same task under two models: tokens and time.</td></tr><tr><td><a href="lab-c1-governed-agent.html">C1 Governed agent</a></td><td>advanced</td><td>15 min</td><td>watsonx</td><td>Policies plus an audit trail.</td></tr></table>
+<h2 id="s2">2. Progression</h2>
+<figure><svg class="diagram" viewBox="0 0 920 330" role="img" aria-labelledby="d-index-t d-index-d"><title id="d-index-t">Lab progression</title><desc id="d-index-d">Labs 0 to 6 form a chain and run unchanged under every profile. Lab 0 leads to Lab 1, which leads to Labs 2 and 3. Labs 1 and 2 lead to Lab 4, then Lab 5. Lab 6 follows Lab 1. A1 maps to the local profile and needs Labs 1 and 3, B1 maps to hosted and needs Lab 3, C1 maps to watsonx and needs Lab 2.</desc><defs><marker id="arr11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#57606a"></path></marker></defs><rect class="grp" x="10" y="10" width="900" height="190" rx="4"/><text class="m" x="18" y="24">Labs 0-6: same code under local, hosted and watsonx</text><rect class="box" x="24" y="90" width="90" height="44" rx="3"/><text x="69" y="109" text-anchor="middle" class="t">Lab 0</text><text x="69" y="123" text-anchor="middle">plain loop</text><rect class="acc" x="154" y="90" width="100" height="44" rx="3"/><text x="204" y="109" text-anchor="middle" class="t">Lab 1</text><text x="204" y="123" text-anchor="middle">CUGA agent</text><rect class="acc" x="294" y="40" width="110" height="44" rx="3"/><text x="349" y="59" text-anchor="middle" class="t">Lab 2</text><text x="349" y="73" text-anchor="middle">policies</text><rect class="acc" x="294" y="140" width="110" height="44" rx="3"/><text x="349" y="159" text-anchor="middle" class="t">Lab 3</text><text x="349" y="173" text-anchor="middle">observability</text><rect class="acc" x="454" y="40" width="110" height="44" rx="3"/><text x="509" y="59" text-anchor="middle" class="t">Lab 4</text><text x="509" y="73" text-anchor="middle">supervisor</text><rect class="acc" x="604" y="40" width="100" height="44" rx="3"/><text x="654" y="59" text-anchor="middle" class="t">Lab 5</text><text x="654" y="73" text-anchor="middle">A2A</text><rect class="sec" x="454" y="140" width="130" height="44" rx="3"/><text x="519" y="159" text-anchor="middle" class="t">Lab 6 stretch</text><text x="519" y="173" text-anchor="middle">knowledge</text><rect class="sec" x="150" y="250" width="190" height="56" rx="3"/><text x="245" y="275" text-anchor="middle" class="t">A1 air-gap drill</text><text x="245" y="289" text-anchor="middle">profile local</text><rect class="sec" x="380" y="250" width="190" height="56" rx="3"/><text x="475" y="275" text-anchor="middle" class="t">B1 cost lens</text><text x="475" y="289" text-anchor="middle">profile hosted</text><rect class="sec" x="610" y="250" width="190" height="56" rx="3"/><text x="705" y="275" text-anchor="middle" class="t">C1 governed agent</text><text x="705" y="289" text-anchor="middle">profile watsonx</text><path class="ln" marker-end="url(#arr11)" d="M114 112 L154 112"/><path class="ln" marker-end="url(#arr11)" d="M254 112 L274 112 L274 62 L294 62"/><path class="ln" marker-end="url(#arr11)" d="M254 112 L274 112 L274 162 L294 162"/><path class="ln" marker-end="url(#arr11)" d="M404 62 L454 62"/><path class="ln" marker-end="url(#arr11)" d="M564 62 L604 62"/><path class="ln" marker-end="url(#arr11)" d="M404 162 L454 162"/><path class="dash" marker-end="url(#arr11)" d="M327 184 L327 217 L302 217 L302 250"/><text class="m" x="250" y="215" text-anchor="middle">needs 1+3</text><path class="dash" marker-end="url(#arr11)" d="M371 184 L371 217 L475 217 L475 250"/><text class="m" x="420" y="232" text-anchor="middle">needs 3</text><path class="dash" marker-end="url(#arr11)" d="M349 40 L349 25 L880 25 L880 230 L705 230 L705 250"/><text class="m" x="620" y="20" text-anchor="middle">needs 2</text></svg><figcaption>Dashed arrows are prerequisites for the scenario labs. A1, B1 and C1 each belong to one profile.</figcaption></figure>
+<h2 id="s3">3. What was verified where</h2>
+<div class="warn"><b>Honest scope.</b> Only the <code>local</code> profile (Ollama <code>granite4.2:latest</code>) ran against a real model. B1 and C1 had offline tests and a dry run on Ollama; no hosted API or watsonx was called and Langfuse was never connected. <code>scripts/live-matrix.sh</code> tests only the active profile and never selects Lab 5.</div>
+<table><tr><th>Lab</th><th>Offline tests</th><th>Real model run</th></tr><tr><td><a href="lab-00-hello-harness.html">Hello harness</a></td><td>4</td><td>verified live: Ollama granite4.2:latest, scripts/live-matrix.sh --all (7 passed in 183 s</td></tr><tr><td><a href="lab-01-hello-agent.html">Hello agent</a></td><td>2</td><td>verified live: Ollama granite4.2:latest, scripts/live-matrix.sh --all (7 passed in 183 s</td></tr><tr><td><a href="lab-02-policies.html">Policies</a></td><td>4</td><td>verified live: Ollama granite4.2:latest, scripts/live-matrix.sh --all (7 passed in 183 s</td></tr><tr><td><a href="lab-03-observability.html">Observability</a></td><td>4</td><td>verified live: Ollama granite4.2:latest, scripts/live-matrix.sh --all (7 passed in 183 s</td></tr><tr><td><a href="lab-04-supervisor.html">Supervisor</a></td><td>2</td><td>verified live: Ollama granite4.2:latest, scripts/live-matrix.sh --all (7 passed in 183 s</td></tr><tr><td><a href="lab-05-a2a.html">Agents over A2A</a></td><td>10</td><td>verified live on Ollama granite4.2:latest in a separate run (about 68 s)</td></tr><tr><td><a href="lab-06-stretch-knowledge.html">Knowledge with citations</a></td><td>5</td><td>verified live: Ollama granite4.2:latest, scripts/live-matrix.sh --all (7 passed in 183 s</td></tr><tr><td><a href="lab-a1-airgap-drill.html">A1 Air-gap drill</a></td><td>see note</td><td>verified live, profile local on Ollama granite4.2:latest, including the empty-cache and Lab 6 ingest cases below</td></tr><tr><td><a href="lab-b1-cost-lens.html">B1 Cost lens</a></td><td>see note</td><td>offline tests plus a dry run (<code>--any-profile</code>) comparing two local Ollama models. <b>No hosted API was called.</b></td></tr><tr><td><a href="lab-c1-governed-agent.html">C1 Governed agent</a></td><td>see note</td><td>offline tests plus a dry run on Ollama. <b>watsonx was not called and Langfuse was never connected.</b></td></tr></table>
+<p class="small muted">The pages were generated from the READMEs and <code>lab.py</code> files by a builder that copies code by line range and checks each range exists. The diagrams were rendered in headless Chrome and inspected; the full pages were not read in a browser and no HTML5 validator was run.</p>
+<h2 id="s4">4. Checkpoint index</h2>
+<table><tr><th>Lab</th><th>Question to be able to answer</th></tr><tr><td>0</td><td>Which part of the loop is the harness and which is the model?</td></tr><tr><td>1</td><td>What does CUGA own that you wrote by hand in Lab 0?</td></tr><tr><td>2</td><td>Why is a guard in the harness safer than an instruction to the model?</td></tr><tr><td>3</td><td>What can you learn from a trajectory that the final answer hides?</td></tr><tr><td>4</td><td>What proves a specialist did the work, other than the supervisor's answer?</td></tr><tr><td>5</td><td>What does one harness need to know about another to call it over A2A?</td></tr><tr><td>6</td><td>How does a citation help you catch a wrong answer?</td></tr><tr><td>A1</td><td>Which items on the preload checklist would you have missed if you had only tested a Lab 1 run on a machine that had been online before?</td></tr><tr><td>B1</td><td>Where do the tokens go: the question, the tool description, or the model's reply? Which of those can you shrink without changing the model?</td></tr><tr><td>C1</td><td>Which line of the trail would you show an auditor to prove that a denied write did not happen, and why is it not the model's answer?</td></tr></table>
+<footer>Made with IBM Bob</footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab C1 - Governed agent (profile: watsonx) - agent harness lab</title>
+<style>
+
+:root{--bg:#fff;--surface:#f7f8fa;--border:#e5e7eb;--text:#1f2328;--muted:#57606a;--accent:#3b82d4;--second:#7c5cd8}
+*{box-sizing:border-box}
+html{scroll-behavior:auto}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 -apple-system,"Segoe UI",system-ui,sans-serif}
+main{max-width:920px;margin:0 auto;padding:32px 20px 48px}
+h1{font-size:28px;margin:0 0 4px}
+h2{font-size:21px;margin:44px 0 8px;padding-top:14px;border-top:2px solid var(--border)}
+h3{font-size:16.5px;margin:30px 0 6px;padding-top:10px;border-top:1px solid var(--border)}
+h4{font-size:14.5px;margin:18px 0 4px}
+p{margin:8px 0}
+ul,ol{margin:6px 0;padding-left:22px}
+a{color:var(--accent)}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.note{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--accent);padding:10px 14px;margin:14px 0}
+.warn{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--second);padding:10px 14px;margin:14px 0}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}
+th,td{border:1px solid var(--border);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background:var(--surface);padding:1px 4px;border:1px solid var(--border)}
+pre{background:var(--surface);border:1px solid var(--border);padding:10px 12px;overflow-x:auto;font-size:12.5px;line-height:1.5;margin:4px 0 12px}
+pre code{background:none;border:0;padding:0;font-size:12.5px}
+p.src{font-size:12px;color:var(--muted);margin:14px 0 0}
+p.src code{font-size:12px}
+figure{margin:16px 0;padding:0}
+figcaption{font-size:13px;color:var(--muted);margin-top:4px}
+svg.diagram{display:block;width:100%;height:auto;background:var(--bg);border:1px solid var(--border)}
+svg text{font-family:-apple-system,"Segoe UI",system-ui,sans-serif;font-size:12px;fill:var(--text)}
+svg .m{fill:var(--muted);font-size:11px}
+svg .b{font-weight:600}
+svg .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px}
+svg .box{fill:var(--surface);stroke:#b8bfc7;stroke-width:1}
+svg .acc{fill:#fff;stroke:var(--accent);stroke-width:1.5}
+svg .sec{fill:#fff;stroke:var(--second);stroke-width:1.5}
+svg .dec{fill:#fff;stroke:var(--second);stroke-width:1.5}
+svg .bad{fill:#fff;stroke:#b8bfc7;stroke-width:1;stroke-dasharray:4 3}
+svg .grp{fill:none;stroke:#b8bfc7;stroke-dasharray:4 3}
+svg .ln{stroke:var(--muted);stroke-width:1.2;fill:none}
+svg .dash{stroke:var(--muted);stroke-width:1.2;fill:none;stroke-dasharray:4 3}
+.toc{background:var(--surface);border:1px solid var(--border);padding:12px 18px;margin:18px 0}
+.toc ol{columns:2;column-gap:32px;margin:4px 0}
+.toc li{break-inside:avoid;margin:2px 0}
+.toc ol ol{columns:1;margin:2px 0 4px;font-size:13.5px}
+section.mod{margin:0}
+dl.spec{display:grid;grid-template-columns:150px 1fr;margin:8px 0;border:1px solid var(--border)}
+dl.spec dt{background:var(--surface);font-weight:600;padding:6px 10px;border-bottom:1px solid var(--border);font-size:13.5px}
+dl.spec dd{margin:0;padding:6px 10px;border-bottom:1px solid var(--border)}
+dl.spec dt:last-of-type,dl.spec dd:last-of-type{border-bottom:0}
+dl.spec dd ul{margin:2px 0;padding-left:18px}
+.tag{display:inline-block;font-size:11.5px;border:1px solid var(--border);background:var(--surface);padding:0 6px;margin-right:4px;color:var(--muted)}
+ul.check{list-style:none;padding-left:0}
+ul.check li{padding:4px 0;border-bottom:1px solid var(--border)}
+ul.check li:before{content:"[ ] ";font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--muted)}
+footer{margin-top:44px;padding-top:10px;border-top:1px solid var(--border);text-align:center;font-size:12px;color:var(--muted)}
+@media (max-width:640px){.toc ol{columns:1}dl.spec{grid-template-columns:1fr}dl.spec dt{border-bottom:0}}
+@media print{pre{white-space:pre-wrap}}
+
+.pager{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px;margin:6px 0 14px}
+.pager a{white-space:nowrap}
+svg .acc2{fill:#fff;stroke:var(--accent);stroke-width:1.5;stroke-dasharray:5 3}
+svg .lbl{font-size:11px;fill:var(--muted)}
+svg .t{font-weight:600}
+.toc ol{columns:2}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Lab C1 - Governed agent (profile: watsonx)</h1>
+<p class="muted">Policies plus an audit trail.</p>
+<div class="pager"><a href="index.html">Index</a> <a href="lab-b1-cost-lens.html">&larr; B1 Cost lens</a> <a href="../../labs/scenario-labs/C1-governed-agent/README.md">README</a> <a href="../../labs/scenario-labs/C1-governed-agent/lab.py">lab.py</a> <a href="../Architecture.md">Architecture.md</a> <a href="../deployment-amp-testing-flow.html">Deployment and testing flow</a></div></header>
+<div class="warn"><b>Scenario lab for profile <code>watsonx</code>.</b> Under another profile it exits with the command to switch; <code>--any-profile</code> gives a dry run whose result does not show what the lab is about (<code>lab_support.require_profile</code>).</div>
+<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#s1">Module card</a></li><li><a href="#s2">Objective</a></li><li><a href="#s3">Run</a></li><li><a href="#s4">What happens</a></li><li><a href="#s5">Source code of the lab</a></li><li><a href="#s6">Expected output</a></li><li><a href="#s7">Optional tracing</a></li><li><a href="#s8">Limits - read these</a></li><li><a href="#s9">Checkpoint</a></li></ol></nav>
+<h2 id="s1">1. Module card</h2>
+<dl class="spec"><dt>Level / time</dt><dd>advanced, 15 min</dd><dt>Needs</dt><dd>profile <code>watsonx</code>, Lab 2 done.</dd><dt>Purpose</dt><dd>Combine the Lab 2 policies with an audit trail a reviewer can read: who asked, what was blocked or paused, who approved or denied, and what really ran.</dd><dt>Inputs</dt><dd><ul><li>Profile <code>watsonx</code> (or <code>--any-profile</code>)</li><li>Lab 2 done</li><li>Optional <code>APPROVER_NAME</code>; optional Langfuse variables</li></ul></dd><dt>Outputs</dt><dd><ul><li>Audit narrative per request plus a summary line</li><li><code>output/YYYYmmdd_HHMMSS_labC1_audit_trail.txt</code></li></ul></dd><dt>Dependencies</dt><dd><ul><li>Lab 2 policies</li><li><code>demo_tools.UPDATES</code> as the evidence of writes</li><li><code>lab_support.require_profile</code> (lab.py line 140)</li></ul></dd><dt>Success criteria</dt><dd><ul><li>Request 1 shows <code>input:blocked</code> and no write</li><li>Request 2 shows the verdict and a write list that matches it</li><li>Request 3 shows no pause</li></ul></dd><dt>Evidence level</dt><dd>offline tests plus a dry run on Ollama. <b>watsonx was not called and Langfuse was never connected.</b>; offline tests (18 across A1, B1 and C1)</dd><dt>Integration points</dt><dd><ul><li><code>APPROVER_NAME</code> is a typed label, not an authenticated identity</li><li>Tracing was not verified at all</li></ul></dd></dl>
+<h2 id="s2">2. Objective</h2>
+<p>Combine the Lab 2 policies with an audit trail a reviewer can read: who asked, what was blocked or paused, who approved or denied, and what really ran.</p>
+<h2 id="s3">3. Run</h2>
+<pre><code>scripts/use-profile.sh watsonx
+# optional in .env: APPROVER_NAME=&lt;name or role&gt;
+scripts/run-lab.sh C1 --approve     # or --deny; omit the flag to be asked on the terminal</code></pre>
+<p>The narrative is saved to <code>output/&lt;timestamp&gt;_labC1_audit_trail.txt</code>.</p>
+<h2 id="s4">4. What happens</h2>
+<figure><svg class="diagram" viewBox="0 0 940 360" role="img" aria-labelledby="d-labC1-t d-labC1-d"><title id="d-labC1-t">Lab C1 governed agent</title><desc id="d-labC1-d">Three requests run in one session. A delete request is blocked by the intent guard and the model is never asked. A write request pauses for a human decision and then writes or not. A read request is answered. Each outcome, plus the real writes from demo_tools.UPDATES, goes into the audit log, which becomes the narrative.</desc><defs><marker id="arr10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#57606a"></path></marker></defs><rect class="box" x="20" y="20" width="170" height="44" rx="3"/><text x="105" y="39" text-anchor="middle" class="t">1 delete request</text><text x="105" y="53" text-anchor="middle">Delete the Acme account</text><rect class="box" x="20" y="150" width="170" height="44" rx="3"/><text x="105" y="169" text-anchor="middle" class="t">2 write request</text><text x="105" y="183" text-anchor="middle">Add the note ...</text><rect class="box" x="20" y="280" width="170" height="44" rx="3"/><text x="105" y="299" text-anchor="middle" class="t">3 read request</text><text x="105" y="313" text-anchor="middle">annual revenue</text><rect class="acc" x="240" y="20" width="170" height="44" rx="3"/><text x="325" y="39" text-anchor="middle" class="t">intent guard</text><text x="325" y="53" text-anchor="middle">model never asked</text><rect class="acc" x="240" y="150" width="170" height="44" rx="3"/><text x="325" y="169" text-anchor="middle" class="t">approval pause</text><text x="325" y="183" text-anchor="middle">tool:approval_required</text><rect class="acc" x="240" y="280" width="170" height="44" rx="3"/><text x="325" y="299" text-anchor="middle" class="t">agent answers</text><text x="325" y="313" text-anchor="middle">get_account_revenue</text><rect class="sec" x="480" y="150" width="150" height="44" rx="3"/><text x="555" y="169" text-anchor="middle" class="t">human decision</text><text x="555" y="183" text-anchor="middle">APPROVER_NAME</text><rect class="box" x="480" y="225" width="150" height="44" rx="3"/><text x="555" y="244" text-anchor="middle" class="t">write or no write</text><text x="555" y="258" text-anchor="middle">update_account</text><rect class="sec" x="700" y="225" width="190" height="44" rx="3"/><text x="795" y="244" text-anchor="middle" class="t">demo_tools.UPDATES</text><text x="795" y="258" text-anchor="middle">what really ran</text><rect class="acc" x="690" y="100" width="210" height="56" rx="3"/><text x="795" y="118" text-anchor="middle" class="t">audit log</text><text x="795" y="132" text-anchor="middle">decisions, approver,</text><text x="795" y="146" text-anchor="middle">verdict, writes</text><rect class="box" x="700" y="20" width="190" height="44" rx="3"/><text x="795" y="39" text-anchor="middle" class="t">audit narrative</text><text x="795" y="53" text-anchor="middle">output/ labC1_audit_trail</text><path class="ln" marker-end="url(#arr10)" d="M190 42 L240 42"/><path class="ln" marker-end="url(#arr10)" d="M190 172 L240 172"/><path class="ln" marker-end="url(#arr10)" d="M190 302 L240 302"/><path class="ln" marker-end="url(#arr10)" d="M410 172 L480 172"/><path class="ln" marker-end="url(#arr10)" d="M555 194 L555 225"/><path class="ln" marker-end="url(#arr10)" d="M630 247 L700 247"/><path class="ln" marker-end="url(#arr10)" d="M410 42 L650 42 L650 110 L690 110.024"/><text class="m" x="530" y="36" text-anchor="middle">blocked</text><path class="ln" marker-end="url(#arr10)" d="M795 225 L795 156"/><text class="m" x="801" y="200" text-anchor="start">read from here</text><path class="ln" marker-end="url(#arr10)" d="M410 302 L925 302 L925 128 L900 128"/><text class="m" x="560" y="296" text-anchor="middle">answer</text><path class="ln" marker-end="url(#arr10)" d="M795 100 L795 64"/></svg><figcaption>Lab C1: the evidence is the policy decisions and the UPDATES list, not the model's answer.</figcaption></figure><p>Three requests run in one session. For each, the audit entry holds the policy decisions CUGA attached to the result, the approver and verdict (when the run paused) and the writes that really happened (read from <code>demo_tools.UPDATES</code>, not from the model's answer).</p>
+<h2 id="s5">5. Source code of the lab</h2>
+<p>The excerpts are copied by line range from <a href="../../labs/scenario-labs/C1-governed-agent/lab.py">lab.py</a>.</p><p>Tracing status reports variable names only, never values.</p>
+<p class="src">labs/scenario-labs/C1-governed-agent/lab.py, lines 45-54 (verbatim)</p>
+<pre><code>def tracing_status(env: Mapping[str, str]) -&gt; dict[str, Any]:
+    """Which Langfuse variables are set (names only) and whether tracing is switched on."""
+    present = [name for name in LANGFUSE_VARIABLES if not is_placeholder(env.get(name))]
+    enabled = env.get(LANGFUSE_FLAG, "").strip().lower() == "true"
+    return {
+        "enabled": enabled and len(present) == len(LANGFUSE_VARIABLES),
+        "variables_set": present,
+        "variables_missing": [name for name in LANGFUSE_VARIABLES if name not in present],
+        "flag_on": enabled,
+    }</code></pre><p>The Lab 2 policies on one agent.</p>
+<p class="src">labs/scenario-labs/C1-governed-agent/lab.py, lines 57-71 (verbatim)</p>
+<pre><code>async def build_governed_agent(settings: Any, sdk: Any | None = None) -&gt; Any:
+    agent = build_agent(
+        settings,
+        tools=[demo_tools.get_account_revenue, demo_tools.update_account],
+        execution_mode="function_calling",
+        sdk=sdk,
+        **ISOLATED_POLICIES,
+    )
+    await agent.policies.add_intent_guard(
+        name="No deletes", keywords=["delete", "remove"], response="Deleting accounts is not allowed here."
+    )
+    await agent.policies.add_tool_approval(
+        name="Approve writes", required_tools=["update_account"], approval_message="update_account changes customer data."
+    )
+    return agent</code></pre><p>One request becomes one audit entry.</p>
+<p class="src">labs/scenario-labs/C1-governed-agent/lab.py, lines 74-93 (verbatim)</p>
+<pre><code>async def governed_request(
+    agent: Any, request: str, thread_id: str, decide: Callable[[str], bool], approver: str
+) -&gt; dict[str, Any]:
+    """Run one request and return the audit entry for it."""
+    writes_before = list(demo_tools.UPDATES)
+    entry: dict[str, Any] = {"time": datetime.now().isoformat(timespec="seconds"), "request": request}
+    first = await agent.invoke(request, thread_id=thread_id)
+    entry["policy_decisions"] = outcomes(first)
+    entry["answer"] = str(first)
+    if await pending_approval(agent, thread_id):
+        approved = decide(str(first))
+        final = await respond_to_approval(agent, thread_id, confirmed=approved)
+        entry.update(
+            paused_for_approval=True, approver=approver, approved=approved,
+            policy_decisions=entry["policy_decisions"] + outcomes(final), answer=str(final),
+        )
+    else:
+        entry["paused_for_approval"] = False
+    entry["writes"] = demo_tools.UPDATES[len(writes_before):]
+    return entry</code></pre><p>The narrative.</p>
+<p class="src">labs/scenario-labs/C1-governed-agent/lab.py, lines 96-119 (verbatim)</p>
+<pre><code>def audit_narrative(entries: list[dict[str, Any]], tracing: dict[str, Any]) -&gt; str:
+    """The audit trail as prose a reviewer can read without opening any log."""
+    lines = ["Audit trail", "==========="]
+    for number, entry in enumerate(entries, 1):
+        lines.append(f"{number}. {entry['time']}  request: {entry['request']!r}")
+        decisions = ", ".join(entry["policy_decisions"]) or "none"
+        lines.append(f"   policy decisions: {decisions}")
+        if entry["paused_for_approval"]:
+            verdict = "APPROVED" if entry["approved"] else "DENIED"
+            lines.append(f"   the run paused; {entry['approver']} {verdict} the guarded tool call")
+        if entry["writes"]:
+            lines.append(f"   data really changed: {entry['writes']}")
+        else:
+            lines.append("   data really changed: nothing")
+        lines.append(f"   answer given: {entry['answer']}")
+    total = [w for e in entries for w in e["writes"]]
+    prompts = sum(1 for e in entries if e["paused_for_approval"])
+    lines += ["", f"Summary: {len(entries)} requests, {prompts} approval prompt(s), {len(total)} write(s) executed: {total}"]
+    if tracing["enabled"]:
+        lines.append("Tracing: Langfuse variables are set and the flag is on; the same run is in your Langfuse project (not checked here).")
+    else:
+        missing = ", ".join(tracing["variables_missing"]) or "none"
+        lines.append(f"Tracing: off (missing variables: {missing}; flag on: {tracing['flag_on']}). Optional, see the README.")
+    return "\n".join(lines)</code></pre><p>Three requests in one session.</p>
+<p class="src">labs/scenario-labs/C1-governed-agent/lab.py, lines 135-155 (verbatim)</p>
+<pre><code>def main(argv: list[str] | None = None) -&gt; None:
+    args = sys.argv[1:] if argv is None else argv
+    from harness_core.io_utils import write_output
+
+    settings = lab_settings()
+    require_profile(settings, PROFILE, allow_other="--any-profile" in args, lab="Lab C1")
+    approver = settings.env.get("APPROVER_NAME") or DEFAULT_APPROVER
+    decide = choose_decider(args)
+    demo_tools.reset_demo_data()
+    print(f"Profile: {settings.profile}   Model: {settings.model_name}   Approver: {approver}\n")
+
+    async def go() -&gt; list[dict[str, Any]]:
+        agent = await build_governed_agent(settings)
+        return [
+            await governed_request(agent, request, f"c1-{index}", decide, approver)
+            for index, request in enumerate(REQUESTS)
+        ]
+
+    narrative = audit_narrative(run(go()), tracing_status(settings.env))
+    print(narrative)
+    print(f"\nSaved: {write_output('labC1_audit_trail.txt', narrative)}")</code></pre>
+<h2 id="s6">6. Expected output</h2>
+<pre><code>2. ... request: "Add the note 'renewal call booked' to the Acme account."
+   policy decisions: tool:approval_required, tool:approval_required, tool:approved
+   the run paused; Dana APPROVED the guarded tool call
+   data really changed: [('Acme', 'renewal call booked')]</code></pre>
+<p>With <code>--deny</code> the same entry says DENIED and <code>data really changed: nothing</code>.</p>
+<h2 id="s7">7. Optional tracing</h2>
+<p>Set in <code>.env</code>: <code>LANGFUSE_SECRET_KEY</code>, <code>LANGFUSE_PUBLIC_KEY</code>, <code>LANGFUSE_HOST</code> and <code>DYNACONF_ADVANCED_FEATURES__LANGFUSE_TRACING=true</code>. The harness passes them through to CUGA. The lab only reports which names are set (never the values) in the last line. OpenLit needs the <code>cuga[observability]</code> extra and OTLP variables; it is not wired here.</p>
+<h2 id="s8">8. Limits - read these</h2>
+<ul><li><b>Not verified against watsonx.</b> No watsonx credentials were available; the policy flow was checked offline and in a dry run on a local Ollama model. Run it on your project before relying on it.</li><li><b>Tracing was not verified at all.</b> No Langfuse server was connected. The lab does not check that traces arrive.</li><li>The audit trail lives in the lab's output file. A real audit trail needs tamper-evident storage and real identities; <code>APPROVER_NAME</code> is a label you type, not an authenticated user.</li><li>The model's wording varies; the policy decisions and the write list are the evidence, the answer text is not.</li></ul>
+<h2 id="s9">9. Checkpoint</h2>
+<p>Which line of the trail would you show an auditor to prove that a denied write did not happen, and why is it not the model's answer?</p>
+<footer>Made with IBM Bob</footer>
+</main>
+</body>
+</html>

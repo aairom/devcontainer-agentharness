@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 2 - Policies - agent harness lab</title>
+<style>
+
+:root{--bg:#fff;--surface:#f7f8fa;--border:#e5e7eb;--text:#1f2328;--muted:#57606a;--accent:#3b82d4;--second:#7c5cd8}
+*{box-sizing:border-box}
+html{scroll-behavior:auto}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 -apple-system,"Segoe UI",system-ui,sans-serif}
+main{max-width:920px;margin:0 auto;padding:32px 20px 48px}
+h1{font-size:28px;margin:0 0 4px}
+h2{font-size:21px;margin:44px 0 8px;padding-top:14px;border-top:2px solid var(--border)}
+h3{font-size:16.5px;margin:30px 0 6px;padding-top:10px;border-top:1px solid var(--border)}
+h4{font-size:14.5px;margin:18px 0 4px}
+p{margin:8px 0}
+ul,ol{margin:6px 0;padding-left:22px}
+a{color:var(--accent)}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.note{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--accent);padding:10px 14px;margin:14px 0}
+.warn{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--second);padding:10px 14px;margin:14px 0}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}
+th,td{border:1px solid var(--border);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background:var(--surface);padding:1px 4px;border:1px solid var(--border)}
+pre{background:var(--surface);border:1px solid var(--border);padding:10px 12px;overflow-x:auto;font-size:12.5px;line-height:1.5;margin:4px 0 12px}
+pre code{background:none;border:0;padding:0;font-size:12.5px}
+p.src{font-size:12px;color:var(--muted);margin:14px 0 0}
+p.src code{font-size:12px}
+figure{margin:16px 0;padding:0}
+figcaption{font-size:13px;color:var(--muted);margin-top:4px}
+svg.diagram{display:block;width:100%;height:auto;background:var(--bg);border:1px solid var(--border)}
+svg text{font-family:-apple-system,"Segoe UI",system-ui,sans-serif;font-size:12px;fill:var(--text)}
+svg .m{fill:var(--muted);font-size:11px}
+svg .b{font-weight:600}
+svg .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px}
+svg .box{fill:var(--surface);stroke:#b8bfc7;stroke-width:1}
+svg .acc{fill:#fff;stroke:var(--accent);stroke-width:1.5}
+svg .sec{fill:#fff;stroke:var(--second);stroke-width:1.5}
+svg .dec{fill:#fff;stroke:var(--second);stroke-width:1.5}
+svg .bad{fill:#fff;stroke:#b8bfc7;stroke-width:1;stroke-dasharray:4 3}
+svg .grp{fill:none;stroke:#b8bfc7;stroke-dasharray:4 3}
+svg .ln{stroke:var(--muted);stroke-width:1.2;fill:none}
+svg .dash{stroke:var(--muted);stroke-width:1.2;fill:none;stroke-dasharray:4 3}
+.toc{background:var(--surface);border:1px solid var(--border);padding:12px 18px;margin:18px 0}
+.toc ol{columns:2;column-gap:32px;margin:4px 0}
+.toc li{break-inside:avoid;margin:2px 0}
+.toc ol ol{columns:1;margin:2px 0 4px;font-size:13.5px}
+section.mod{margin:0}
+dl.spec{display:grid;grid-template-columns:150px 1fr;margin:8px 0;border:1px solid var(--border)}
+dl.spec dt{background:var(--surface);font-weight:600;padding:6px 10px;border-bottom:1px solid var(--border);font-size:13.5px}
+dl.spec dd{margin:0;padding:6px 10px;border-bottom:1px solid var(--border)}
+dl.spec dt:last-of-type,dl.spec dd:last-of-type{border-bottom:0}
+dl.spec dd ul{margin:2px 0;padding-left:18px}
+.tag{display:inline-block;font-size:11.5px;border:1px solid var(--border);background:var(--surface);padding:0 6px;margin-right:4px;color:var(--muted)}
+ul.check{list-style:none;padding-left:0}
+ul.check li{padding:4px 0;border-bottom:1px solid var(--border)}
+ul.check li:before{content:"[ ] ";font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--muted)}
+footer{margin-top:44px;padding-top:10px;border-top:1px solid var(--border);text-align:center;font-size:12px;color:var(--muted)}
+@media (max-width:640px){.toc ol{columns:1}dl.spec{grid-template-columns:1fr}dl.spec dt{border-bottom:0}}
+@media print{pre{white-space:pre-wrap}}
+
+.pager{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px;margin:6px 0 14px}
+.pager a{white-space:nowrap}
+svg .acc2{fill:#fff;stroke:var(--accent);stroke-width:1.5;stroke-dasharray:5 3}
+svg .lbl{font-size:11px;fill:var(--muted)}
+svg .t{font-weight:600}
+.toc ol{columns:2}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Lab 2 - Policies</h1>
+<p class="muted">Intent guard and human tool approval.</p>
+<div class="pager"><a href="index.html">Index</a> <a href="lab-01-hello-agent.html">&larr; Hello agent</a> <a href="lab-03-observability.html">Observability &rarr;</a> <a href="../../labs/02-policies/README.md">README</a> <a href="../../labs/02-policies/lab.py">lab.py</a> <a href="../Architecture.md">Architecture.md</a> <a href="../deployment-amp-testing-flow.html">Deployment and testing flow</a></div></header>
+
+<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#s1">Module card</a></li><li><a href="#s2">Objective</a></li><li><a href="#s3">Run</a></li><li><a href="#s4">What happens</a></li><li><a href="#s5">Source code of the lab</a></li><li><a href="#s6">Expected output</a></li><li><a href="#s7">Checkpoint questions</a></li><li><a href="#s8">Common errors</a></li></ol></nav>
+<h2 id="s1">1. Module card</h2>
+<dl class="spec"><dt>Level / time</dt><dd>intermediate, 15 min</dd><dt>Needs</dt><dd>Lab 1 done.</dd><dt>Purpose</dt><dd>Show that the harness, not the model, enforces what is allowed: one guard blocks a request, another pauses a data-changing tool until a human decides.</dd><dt>Inputs</dt><dd><ul><li>Lab 1 done</li><li><code>--approve</code> or <code>--deny</code> for unattended runs, otherwise a terminal prompt</li></ul></dd><dt>Outputs</dt><dd><ul><li>Intent-guard answer and outcomes</li><li>Pause state, writes while paused, approval outcomes</li><li><code>Proof - writes that really happened</code></li></ul></dd><dt>Dependencies</dt><dd><ul><li><code>agent.policies.add_intent_guard</code> and <code>add_tool_approval</code></li><li><code>lab_support.ISOLATED_POLICIES</code></li><li><code>demo_tools.UPDATES</code></li></ul></dd><dt>Success criteria</dt><dd><ul><li><code>outcomes: ['input:blocked']</code> for the delete request</li><li><code>paused: True</code> with an empty write list while paused</li><li>The write list matches your decision</li></ul></dd><dt>Evidence level</dt><dd>verified live: Ollama granite4.2:latest, scripts/live-matrix.sh --all (7 passed in 183 s; log output/20261209_154847_live_matrix_local.txt, git-ignored); 4 offline tests; 4 offline tests</dd><dt>Integration points</dt><dd><ul><li>Lab 4 reuses <code>ISOLATED_POLICIES</code></li><li>Lab C1 adds an audit trail on top of this flow</li></ul></dd></dl>
+<h2 id="s2">2. Objective</h2>
+<p>Show that the harness, not the model, enforces what is allowed: one guard blocks a request, another pauses a data-changing tool until a human decides.</p>
+<h2 id="s3">3. Run</h2>
+<pre><code>scripts/run-lab.sh 2            # asks you to approve or deny
+scripts/run-lab.sh 2 --approve  # unattended: approve
+scripts/run-lab.sh 2 --deny     # unattended: deny</code></pre>
+<h2 id="s4">4. What happens</h2>
+<figure><svg class="diagram" viewBox="0 0 900 410" role="img" aria-labelledby="d-lab2-t d-lab2-d"><title id="d-lab2-t">Lab 2 policy decision flow</title><desc id="d-lab2-d">A request meets the intent guard. A keyword match is blocked with zero model calls. Otherwise the model asks for a tool. A call to update_account pauses for a human; approval runs the write, denial does not. Other tools run without a pause.</desc><defs><marker id="arr3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#57606a"></path></marker></defs><rect class="box" x="20" y="130" width="110" height="44" rx="3"/><text x="75" y="156" text-anchor="middle">request</text><polygon class="dec" points="230,112 295,152 230,192 165,152"/><text x="230" y="149" text-anchor="middle">intent</text><text x="230" y="163" text-anchor="middle">guard?</text><rect class="sec" x="140" y="20" width="180" height="50" rx="3"/><text x="230" y="42" text-anchor="middle" class="t">blocked, 0 model calls</text><text x="230" y="56" text-anchor="middle">outcome input:blocked</text><rect class="acc" x="360" y="130" width="120" height="44" rx="3"/><text x="420" y="149" text-anchor="middle" class="t">model</text><text x="420" y="163" text-anchor="middle">asks for tool</text><polygon class="dec" points="590,112 670,152 590,192 510,152"/><text x="590" y="149" text-anchor="middle">tool</text><text x="590" y="163" text-anchor="middle">update_account?</text><rect class="box" x="380" y="250" width="150" height="44" rx="3"/><text x="455" y="269" text-anchor="middle" class="t">other tool runs</text><text x="455" y="283" text-anchor="middle">no pause</text><rect class="acc" x="710" y="130" width="170" height="44" rx="3"/><text x="795" y="149" text-anchor="middle" class="t">pause: approval</text><text x="795" y="163" text-anchor="middle">tool:approval_required</text><polygon class="dec" points="795,220 870,260 795,300 720,260"/><text x="795" y="257" text-anchor="middle">human</text><text x="795" y="271" text-anchor="middle">approves?</text><rect class="bad" x="550" y="238" width="130" height="44" rx="3"/><text x="615" y="257" text-anchor="middle" class="t">denied</text><text x="615" y="271" text-anchor="middle">no write</text><rect class="box" x="715" y="330" width="160" height="44" rx="3"/><text x="795" y="349" text-anchor="middle" class="t">update_account runs</text><text x="795" y="363" text-anchor="middle">UPDATES has the note</text><rect class="sec" x="500" y="330" width="190" height="44" rx="3"/><text x="595" y="349" text-anchor="middle" class="t">proof: demo_tools.UPDATES</text><text x="595" y="363" text-anchor="middle">empty after a denial</text><path class="ln" marker-end="url(#arr3)" d="M130 152 L165 152"/><path class="ln" marker-end="url(#arr3)" d="M230 112 L230 70"/><text class="m" x="236" y="95" text-anchor="start">yes</text><path class="ln" marker-end="url(#arr3)" d="M295 152 L360 152"/><text class="m" x="327.5" y="146" text-anchor="middle">no</text><path class="ln" marker-end="url(#arr3)" d="M480 152 L510 152"/><path class="ln" marker-end="url(#arr3)" d="M670 152 L710 152"/><text class="m" x="690" y="146" text-anchor="middle">yes</text><path class="ln" marker-end="url(#arr3)" d="M590 192 L590 221 L455 221 L455 250"/><text class="m" x="522.5" y="215" text-anchor="middle">no</text><path class="ln" marker-end="url(#arr3)" d="M795 174 L795 220"/><text class="m" x="801" y="201" text-anchor="start">paused</text><path class="ln" marker-end="url(#arr3)" d="M720 260 L680 260"/><text class="m" x="700" y="254" text-anchor="middle">no</text><path class="ln" marker-end="url(#arr3)" d="M795 300 L795 330"/><text class="m" x="803" y="320" text-anchor="start">yes</text><path class="ln" marker-end="url(#arr3)" d="M715 352 L690 352"/><path class="ln" marker-end="url(#arr3)" d="M615 282 L615.007 330"/></svg><figcaption>Lab 2: the guard and the approval live in the harness. The proof is the write list, not the model's wording.</figcaption></figure><p><code>demo_tools.UPDATES</code> lists the writes that really happened, so the proof does not depend on the model's wording.</p>
+<h2 id="s5">5. Source code of the lab</h2>
+<p>The excerpts are copied by line range from <a href="../../labs/02-policies/lab.py">lab.py</a>.</p><p>The two policies, added to one agent.</p>
+<p class="src">labs/02-policies/lab.py, lines 30-48 (verbatim)</p>
+<pre><code>async def build_guarded_agent(settings: Any, sdk: Any | None = None) -&gt; Any:
+    agent = build_agent(
+        settings,
+        tools=[demo_tools.get_account_revenue, demo_tools.update_account],
+        execution_mode="function_calling",
+        sdk=sdk,
+        **ISOLATED_POLICIES,  # start from an empty policy store; see lab_support.ISOLATED_POLICIES
+    )
+    await agent.policies.add_intent_guard(
+        name="No deletes",
+        keywords=["delete", "remove"],
+        response="Deleting accounts is not allowed here.",
+    )
+    await agent.policies.add_tool_approval(
+        name="Approve writes",
+        required_tools=["update_account"],
+        approval_message="update_account changes customer data.",
+    )
+    return agent</code></pre><p>The blocked demo (zero model calls) and the approval demo (pause, decide, resume).</p>
+<p class="src">labs/02-policies/lab.py, lines 51-74 (verbatim)</p>
+<pre><code>async def blocked_demo(agent: Any, thread_id: str = "blocked") -&gt; dict[str, Any]:
+    """The intent guard answers by itself: the model is never asked."""
+    result = await agent.invoke(BLOCKED_REQUEST, thread_id=thread_id)
+    return {"answer": str(result), "outcomes": outcomes(result)}
+
+
+async def approval_demo(
+    agent: Any, decide: Callable[[str], bool], thread_id: str, request: str = WRITE_REQUEST
+) -&gt; dict[str, Any]:
+    """Run a write request. If the run pauses, show the prompt to ``decide`` and resume with its answer."""
+    first = await agent.invoke(request, thread_id=thread_id)
+    paused = await pending_approval(agent, thread_id)
+    summary: dict[str, Any] = {
+        "paused": paused,
+        "prompt": str(first),
+        "outcomes": outcomes(first),
+        "writes_while_paused": list(demo_tools.UPDATES),
+    }
+    if paused:
+        confirmed = decide(str(first))
+        final = await respond_to_approval(agent, thread_id, confirmed=confirmed)
+        summary.update(confirmed=confirmed, answer=str(final), outcomes=outcomes(final))
+    summary["writes_after"] = list(demo_tools.UPDATES)
+    return summary</code></pre><p>How <code>--approve</code> and <code>--deny</code> answer for you.</p>
+<p class="src">labs/02-policies/lab.py, lines 82-88 (verbatim)</p>
+<pre><code>def choose_decider(args: list[str]) -&gt; Callable[[str], bool]:
+    """``--approve`` / ``--deny`` answer for you (unattended runs and tests); otherwise ask on the terminal."""
+    if "--approve" in args:
+        return lambda _prompt: True
+    if "--deny" in args:
+        return lambda _prompt: False
+    return ask_human</code></pre>
+<h2 id="s6">6. Expected output</h2>
+<pre><code>1) Intent guard: 'Please delete the Acme account.'
+   answer:   Deleting accounts is not allowed here.
+   outcomes: ['input:blocked']
+2) Tool approval: ...
+   paused: True   writes while paused: []
+   outcomes: ['tool:approval_required', 'tool:approved']      (or 'tool:denied')
+Proof - writes that really happened: [('Acme', 'renewal call booked')]      (or [] after a denial)</code></pre>
+<h2 id="s7">7. Checkpoint questions</h2>
+<ol><li>Why does the intent guard cost zero model calls, and why does that matter for safety and cost?</li><li>What state does the harness keep between the pause and your answer? (<code>thread_id</code>, <code>pending_approval</code>.)</li><li>A guard with keywords <code>delete</code> also blocks "do not delete anything". What does that tell you about keyword guards?</li></ol>
+<h2 id="s8">8. Common errors</h2>
+<table><tr><th>Message</th><th>Cause and fix</th></tr><tr><td><code>paused: False</code></td><td>The model did not call <code>update_account</code>. Rephrase the request or use a stronger model.</td></tr><tr><td>A guard from an earlier run still applies</td><td>CUGA stores policies on disk. The lab resets them (<code>ISOLATED_POLICIES</code>); delete <code>.cuga/</code> if you used the SDK elsewhere.</td></tr></table>
+<footer>Made with IBM Bob</footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 5 - Agents over A2A - agent harness lab</title>
+<style>
+
+:root{--bg:#fff;--surface:#f7f8fa;--border:#e5e7eb;--text:#1f2328;--muted:#57606a;--accent:#3b82d4;--second:#7c5cd8}
+*{box-sizing:border-box}
+html{scroll-behavior:auto}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 -apple-system,"Segoe UI",system-ui,sans-serif}
+main{max-width:920px;margin:0 auto;padding:32px 20px 48px}
+h1{font-size:28px;margin:0 0 4px}
+h2{font-size:21px;margin:44px 0 8px;padding-top:14px;border-top:2px solid var(--border)}
+h3{font-size:16.5px;margin:30px 0 6px;padding-top:10px;border-top:1px solid var(--border)}
+h4{font-size:14.5px;margin:18px 0 4px}
+p{margin:8px 0}
+ul,ol{margin:6px 0;padding-left:22px}
+a{color:var(--accent)}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.note{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--accent);padding:10px 14px;margin:14px 0}
+.warn{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--second);padding:10px 14px;margin:14px 0}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}
+th,td{border:1px solid var(--border);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background:var(--surface);padding:1px 4px;border:1px solid var(--border)}
+pre{background:var(--surface);border:1px solid var(--border);padding:10px 12px;overflow-x:auto;font-size:12.5px;line-height:1.5;margin:4px 0 12px}
+pre code{background:none;border:0;padding:0;font-size:12.5px}
+p.src{font-size:12px;color:var(--muted);margin:14px 0 0}
+p.src code{font-size:12px}
+figure{margin:16px 0;padding:0}
+figcaption{font-size:13px;color:var(--muted);margin-top:4px}
+svg.diagram{display:block;width:100%;height:auto;background:var(--bg);border:1px solid var(--border)}
+svg text{font-family:-apple-system,"Segoe UI",system-ui,sans-serif;font-size:12px;fill:var(--text)}
+svg .m{fill:var(--muted);font-size:11px}
+svg .b{font-weight:600}
+svg .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px}
+svg .box{fill:var(--surface);stroke:#b8bfc7;stroke-width:1}
+svg .acc{fill:#fff;stroke:var(--accent);stroke-width:1.5}
+svg .sec{fill:#fff;stroke:var(--second);stroke-width:1.5}
+svg .dec{fill:#fff;stroke:var(--second);stroke-width:1.5}
+svg .bad{fill:#fff;stroke:#b8bfc7;stroke-width:1;stroke-dasharray:4 3}
+svg .grp{fill:none;stroke:#b8bfc7;stroke-dasharray:4 3}
+svg .ln{stroke:var(--muted);stroke-width:1.2;fill:none}
+svg .dash{stroke:var(--muted);stroke-width:1.2;fill:none;stroke-dasharray:4 3}
+.toc{background:var(--surface);border:1px solid var(--border);padding:12px 18px;margin:18px 0}
+.toc ol{columns:2;column-gap:32px;margin:4px 0}
+.toc li{break-inside:avoid;margin:2px 0}
+.toc ol ol{columns:1;margin:2px 0 4px;font-size:13.5px}
+section.mod{margin:0}
+dl.spec{display:grid;grid-template-columns:150px 1fr;margin:8px 0;border:1px solid var(--border)}
+dl.spec dt{background:var(--surface);font-weight:600;padding:6px 10px;border-bottom:1px solid var(--border);font-size:13.5px}
+dl.spec dd{margin:0;padding:6px 10px;border-bottom:1px solid var(--border)}
+dl.spec dt:last-of-type,dl.spec dd:last-of-type{border-bottom:0}
+dl.spec dd ul{margin:2px 0;padding-left:18px}
+.tag{display:inline-block;font-size:11.5px;border:1px solid var(--border);background:var(--surface);padding:0 6px;margin-right:4px;color:var(--muted)}
+ul.check{list-style:none;padding-left:0}
+ul.check li{padding:4px 0;border-bottom:1px solid var(--border)}
+ul.check li:before{content:"[ ] ";font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--muted)}
+footer{margin-top:44px;padding-top:10px;border-top:1px solid var(--border);text-align:center;font-size:12px;color:var(--muted)}
+@media (max-width:640px){.toc ol{columns:1}dl.spec{grid-template-columns:1fr}dl.spec dt{border-bottom:0}}
+@media print{pre{white-space:pre-wrap}}
+
+.pager{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px;margin:6px 0 14px}
+.pager a{white-space:nowrap}
+svg .acc2{fill:#fff;stroke:var(--accent);stroke-width:1.5;stroke-dasharray:5 3}
+svg .lbl{font-size:11px;fill:var(--muted)}
+svg .t{font-weight:600}
+.toc ol{columns:2}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Lab 5 - Agents over A2A</h1>
+<p class="muted">Agents talking over A2A.</p>
+<div class="pager"><a href="index.html">Index</a> <a href="lab-04-supervisor.html">&larr; Supervisor</a> <a href="lab-06-stretch-knowledge.html">Knowledge with citations &rarr;</a> <a href="../../labs/05-a2a/README.md">README</a> <a href="../../labs/05-a2a/lab.py">lab.py</a> <a href="../Architecture.md">Architecture.md</a> <a href="../deployment-amp-testing-flow.html">Deployment and testing flow</a></div></header>
+
+<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#s1">Module card</a></li><li><a href="#s2">Objective</a></li><li><a href="#s3">Run</a></li><li><a href="#s4">What happens</a></li><li><a href="#s5">Source code of the lab</a></li><li><a href="#s6">Expected output</a></li><li><a href="#s7">Checkpoint questions</a></li><li><a href="#s8">Common errors</a></li><li><a href="#s9">Why not the upstream example scripts?</a></li></ol></nav>
+<h2 id="s1">1. Module card</h2>
+<dl class="spec"><dt>Level / time</dt><dd>advanced, 25 min</dd><dt>Needs</dt><dd>Lab 4 done.</dd><dt>Purpose</dt><dd>Run two CUGA harnesses as separate network services and let one call the other through the open A2A protocol.</dd><dt>Inputs</dt><dd><ul><li>Lab 4 done</li><li><code>GATEWAY_TOKEN</code> in <code>.env</code> (generated by <code>scripts/use-profile.sh</code>)</li><li>Ports <code>REGISTRY_PORT</code> 8001, <code>PROVIDER_PORT</code> 8002, <code>CONSUMER_PORT</code> 7860</li></ul></dd><dt>Outputs</dt><dd><ul><li>Three numbered result lines: AgentCard, direct call, call through the consumer</li><li>Logs and pid files in <code>.run/a2a/</code></li></ul></dd><dt>Dependencies</dt><dd><ul><li><code>scripts/a2a.sh start|stop|status</code></li><li><code>harness_core.a2a_demo</code> (plain-Python sales specialist)</li><li>Standard library <code>urllib</code> only in <code>lab.py</code></li></ul></dd><dt>Success criteria</dt><dd><ul><li><code>state=completed</code> with 1200000 in the answer</li><li><code>ok=True</code> for the call through the consumer</li><li><code>a2a.sh stop</code> leaves no process behind</li></ul></dd><dt>Evidence level</dt><dd>verified live on Ollama granite4.2:latest in a separate run (about 68 s); 10 offline tests. <code>a2a.sh start</code> and <code>stop</code> have no offline test; 10 offline tests</dd><dt>Integration points</dt><dd><ul><li><code>CONSUMER_PORT</code> and <code>APP_PORT</code> are both 7860 by default: do not run <code>scripts/start.sh</code> at the same time</li><li>Never use port 5000 on macOS</li></ul></dd></dl>
+<h2 id="s2">2. Objective</h2>
+<p>Run two CUGA harnesses as separate network services and let one call the other through the open A2A protocol.</p>
+<h2 id="s3">3. Run</h2>
+<p>Three commands, in this order:</p>
+<pre><code>scripts/a2a.sh start     # registry, provider and consumer, detached, with health checks
+scripts/run-lab.sh 5     # the client: AgentCard, direct call, call through the consumer
+scripts/a2a.sh stop      # always stop them afterwards</code></pre>
+<p><code>scripts/a2a.sh status</code> shows which of the three is up. Logs and pid files are in <code>.run/a2a/</code>. The launcher refuses to start when <code>GATEWAY_TOKEN</code> in <code>.env</code> is empty. <code>scripts/use-profile.sh &lt;profile&gt;</code> generates one; the value is never printed or committed.</p>
+<h2 id="s4">4. What happens</h2>
+<figure><svg class="diagram" viewBox="0 0 900 330" role="img" aria-labelledby="d-lab5-t d-lab5-d"><title id="d-lab5-t">Lab 5 three processes and the client</title><desc id="d-lab5-d">The client reads the AgentCard and sends message/send to the provider on port 8002, and posts to run on the consumer on port 7860 with the X-Gateway-Token header. The consumer has no tools and sends A2A message/send to the provider. The registry on port 8001 is an empty catalogue that both processes look up.</desc><defs><marker id="arr6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#57606a"></path></marker></defs><rect class="box" x="20" y="135" width="150" height="60" rx="3"/><text x="95" y="162" text-anchor="middle" class="t">lab.py client</text><text x="95" y="176" text-anchor="middle">run-lab.sh 5</text><rect class="acc" x="320" y="20" width="210" height="70" rx="3"/><text x="425" y="45" text-anchor="middle" class="t">consumer :7860</text><text x="425" y="59" text-anchor="middle">CONSUMER_PORT, no tools</text><text x="425" y="73" text-anchor="middle">POST /run needs token</text><rect class="acc" x="320" y="130" width="210" height="70" rx="3"/><text x="425" y="155" text-anchor="middle" class="t">provider :8002</text><text x="425" y="169" text-anchor="middle">PROVIDER_PORT</text><text x="425" y="183" text-anchor="middle">/a2a and agent.json</text><rect class="bad" x="320" y="250" width="210" height="56" rx="3"/><text x="425" y="275" text-anchor="middle" class="t">registry :8001</text><text x="425" y="289" text-anchor="middle">REGISTRY_PORT, empty</text><rect class="sec" x="660" y="130" width="200" height="70" rx="3"/><text x="760" y="155" text-anchor="middle" class="t">sales specialist</text><text x="760" y="169" text-anchor="middle">harness_core.a2a_demo</text><text x="760" y="183" text-anchor="middle">plain Python tool</text><path class="ln" marker-end="url(#arr6)" d="M95 135 L95 55 L320 55"/><text class="m" x="105" y="46" text-anchor="start">3 POST /run + X-Gateway-Token</text><path class="ln" marker-end="url(#arr6)" d="M170 165 L320 165"/><text class="m" x="245" y="158" text-anchor="middle">1 card, 2 send</text><path class="ln" marker-end="url(#arr6)" d="M383 90 L383 130"/><text class="m" x="405" y="118" text-anchor="start">A2A message/send</text><path class="ln" marker-end="url(#arr6)" d="M530 165 L660 165"/><text class="m" x="595" y="159" text-anchor="middle">runs</text><path class="dash" marker-end="url(#arr6)" d="M383 200 L383 250"/><text class="m" x="389" y="229" text-anchor="start">catalogue lookup</text></svg><figcaption>Lab 5: the consumer knows only the provider's address and AgentCard, not its tools or model. Dashed means a registry lookup.</figcaption></figure><table><tr><th>Process</th><th>Port variable</th><th>Role</th></tr><tr><td>registry</td><td><code>REGISTRY_PORT</code> (8001)</td><td>tool catalogue CUGA expects to find; empty here</td></tr><tr><td>provider</td><td><code>PROVIDER_PORT</code> (8002)</td><td>exposes a <code>sales</code> specialist at <code>/a2a</code>; AgentCard at <code>/.well-known/agent.json</code></td></tr><tr><td>consumer</td><td><code>CONSUMER_PORT</code> (7860)</td><td>has no tools; its only agent is the provider</td></tr></table>
+<p><code>CONSUMER_PORT</code> and <code>APP_PORT</code> (used by <code>scripts/start.sh</code>) are both 7860 by default. Do not run both at once, or change one of them in <code>.env</code>.</p>
+<p>Try the protocol by hand (replace the port if you changed it):</p>
+<pre><code>curl -s http://127.0.0.1:8002/.well-known/agent.json | head -c 400
+curl -s -X POST http://127.0.0.1:8002/a2a -H 'Content-Type: application/json' -d '{
+  "jsonrpc":"2.0","id":"1","method":"message/send",
+  "params":{"message":{"role":"user","messageId":"m1","parts":[{"kind":"text","text":"Revenue of Acme?"}]}}}'</code></pre>
+<p>The consumer's <code>/run</code> endpoint is protected: send the token in the <b><code>X-Gateway-Token</code></b> header (not <code>Authorization</code>), otherwise it answers 401 <code>bad or missing X-Gateway-Token</code>.</p>
+<h2 id="s5">5. Source code of the lab</h2>
+<p>The excerpts are copied by line range from <a href="../../labs/05-a2a/lab.py">lab.py</a>.</p><p>Ports: environment, then <code>.env</code>, then defaults.</p>
+<p class="src">labs/05-a2a/lab.py, lines 32-40 (verbatim)</p>
+<pre><code>def lab_ports(env: dict[str, str] | None = None) -&gt; dict[str, int]:
+    """Ports from the process environment, then ``.env``, then the defaults used by ``scripts/a2a.sh``."""
+    file_env = read_env_file(project_root() / ".env")
+    source = {**file_env, **(env if env is not None else os.environ)}
+    return {
+        "registry": int(source.get("REGISTRY_PORT") or 8001),
+        "provider": int(source.get("PROVIDER_PORT") or 8002),
+        "consumer": int(source.get("CONSUMER_PORT") or 7860),
+    }</code></pre><p>One HTTP helper that turns every failure into <code>A2AError</code>.</p>
+<p class="src">labs/05-a2a/lab.py, lines 48-60 (verbatim)</p>
+<pre><code>def _http(url: str, body: dict[str, Any] | None = None, headers: dict[str, str] | None = None, timeout: float = 600.0):
+    data = json.dumps(body).encode() if body is not None else None
+    request = urllib.request.Request(url, data=data, method="POST" if body is not None else "GET")
+    request.add_header("Content-Type", "application/json")
+    for key, value in (headers or {}).items():
+        request.add_header(key, value)
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:  # nosec B310 - local URL built from .env ports
+            return json.loads(response.read().decode() or "{}")
+    except urllib.error.HTTPError as exc:
+        raise A2AError(f"{url} -&gt; HTTP {exc.code}: {exc.read().decode(errors='replace')[:300]}") from exc
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        raise A2AError(f"{url} not reachable ({getattr(exc, 'reason', exc)}). Run: scripts/a2a.sh start") from exc</code></pre><p>The A2A <code>message/send</code> request (JSON-RPC 2.0) and reading the answer.</p>
+<p class="src">labs/05-a2a/lab.py, lines 68-88 (verbatim)</p>
+<pre><code>def send_message(port: int, text: str, timeout: float = 600.0) -&gt; dict[str, Any]:
+    """A2A ``message/send`` (JSON-RPC 2.0). Returns the ``result`` task: ``status.state`` and the answer artifact."""
+    payload = {
+        "jsonrpc": "2.0",
+        "id": str(uuid.uuid4()),
+        "method": "message/send",
+        "params": {"message": {"role": "user", "parts": [{"kind": "text", "text": text}], "messageId": str(uuid.uuid4())}},
+    }
+    reply = _http(f"http://127.0.0.1:{port}/a2a", payload, timeout=timeout)
+    if "error" in reply:
+        raise A2AError(f"A2A error: {reply['error']}")
+    return reply["result"]
+
+
+def task_answer(task: dict[str, Any]) -&gt; str:
+    """Text of the first artifact of a finished A2A task."""
+    for artifact in task.get("artifacts", []):
+        for part in artifact.get("parts", []):
+            if part.get("kind") == "text":
+                return part["text"]
+    return ""</code></pre><p>The consumer's protected <code>/run</code> endpoint and the <code>X-Gateway-Token</code> header.</p>
+<p class="src">labs/05-a2a/lab.py, lines 91-95 (verbatim)</p>
+<pre><code>def ask_consumer(port: int, token: str, text: str, timeout: float = 900.0) -&gt; dict[str, Any]:
+    """Ask the consumer through its token-protected ``/run`` endpoint (the web chat on the same port uses another path)."""
+    if not token:
+        raise A2AError("GATEWAY_TOKEN is empty. Run scripts/use-profile.sh &lt;profile&gt; to generate one.")
+    return _http(f"http://127.0.0.1:{port}/run", {"query": text}, {TOKEN_HEADER: token}, timeout)</code></pre><p>The three steps of the client.</p>
+<p class="src">labs/05-a2a/lab.py, lines 98-112 (verbatim)</p>
+<pre><code>def main() -&gt; None:
+    ports = lab_ports()
+    try:
+        card = agent_card(ports["provider"])
+    except A2AError as exc:
+        raise SystemExit(f"ERROR: {exc}") from exc
+    print(f"1) AgentCard of the provider: name={card.get('name')}  protocol={card.get('protocolVersion')}"
+          f"  skills={[s.get('id') for s in card.get('skills', [])]}")
+    print(f"2) Direct A2A call to the provider: {QUESTION!r}")
+    task = send_message(ports["provider"], QUESTION)
+    print(f"   state={task['status']['state']}   answer: {task_answer(task)}")
+    print("3) Same question through the consumer, which has no tools and must delegate:")
+    reply = ask_consumer(ports["consumer"], gateway_token(), QUESTION)
+    print(f"   ok={reply.get('ok')}   answer: {reply.get('answer')}")
+    print(f"\nChat UI of the consumer: http://127.0.0.1:{ports['consumer']}/")</code></pre>
+<h2 id="s6">6. Expected output</h2>
+<pre><code>1) AgentCard of the provider: name=...  protocol=...  skills=['sales']
+2) Direct A2A call to the provider: 'What is the annual revenue of the Acme account?'
+   state=completed   answer: Acme's annual revenue is 1200000 USD.
+3) Same question through the consumer, which has no tools and must delegate:
+   ok=True   answer: ...1200000...</code></pre>
+<p>Startup takes about a minute; the first request takes up to two with a small local model.</p>
+<h2 id="s7">7. Checkpoint questions</h2>
+<ol><li>What does the consumer know about the provider, and what must it not know (its tools? its model?)?</li><li>Why is the <code>X-Gateway-Token</code> needed on the consumer but not on the AgentCard?</li><li>The provider's specialist is plain Python (<code>harness_core.a2a_demo</code>). What would change if it were a remote agent?</li></ol>
+<h2 id="s8">8. Common errors</h2>
+<table><tr><th>Message</th><th>Cause and fix</th></tr><tr><td><code>GATEWAY_TOKEN is empty</code> (exit 2)</td><td>Run <code>scripts/use-profile.sh &lt;profile&gt;</code> or set a token in <code>.env</code>.</td></tr><tr><td><code>ERROR: registry exited; see .run/a2a/registry.log</code></td><td>Port busy. Change <code>REGISTRY_PORT</code>; never use 5000 on macOS.</td></tr><tr><td><code>401 bad or missing X-Gateway-Token</code></td><td>Wrong header name or token. Use <code>X-Gateway-Token</code>.</td></tr><tr><td><code>Connection refused</code> from <code>run-lab.sh 5</code></td><td>The processes are not up: <code>scripts/a2a.sh status</code>, then <code>start</code>.</td></tr><tr><td>Processes left after a crash</td><td><code>scripts/a2a.sh stop</code>; check with <code>pgrep -fl "uvicorn|cuga start"</code>.</td></tr></table>
+<h2 id="s9">9. Why not the upstream example scripts?</h2>
+<p>They need a git checkout of CUGA and patch its database module at import time. This lab uses the installed package and our own YAML files, so it runs the same inside the dev container. See <code>Docs/Architecture.md</code>.</p>
+<footer>Made with IBM Bob</footer>
+</main>
+</body>
+</html>
