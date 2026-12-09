@@ -8,7 +8,7 @@ ST-1 (2026-12-09) on macOS arm64, Podman 6.2.1 (applehv machine), unless marked 
 
 ```mermaid
 flowchart LR
-    L[labs 00-06] --> C[harness_core]
+    L[labs 00-06 and scenario labs A1/B1/C1] --> C[harness_core]
     S[scenarios local / hosted / watsonx] --> C
     C -->|AGENT_SETTING_CONFIG + env| CUGA[CUGA 0.4.6]
     CUGA --> LLM{LLM backend}
@@ -95,3 +95,4 @@ flowchart LR
 - ST-6 (done): see ADR 38-45.
 - ST-7 (done): see ADR 46-57. `fetch-cuga-sources.sh` was **not** needed: the labs use the installed package and own YAML files (ADR 53); a manual clone in `_sources/` is only a reference. The `knowledge` extra works (ADR 55).
 - ST-8 (done): see ADR 58-63. Hosted and watsonx remain unverified live.
+- ST-9 (done): `Docs/troubleshooting.md`, `Docs/instructor-notes.md`, per-scenario quickstart, final audit. No new ADRs.

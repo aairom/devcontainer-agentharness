@@ -10,14 +10,16 @@ inside a **dev container**. The same labs (0-6) run against three interchangeabl
 | B. Hosted-first | `scenarios/hosted/` | Any OpenAI-compatible hosted API |
 | C. Enterprise | `scenarios/watsonx/` | IBM watsonx.ai |
 
-> **Status:** scaffold only (plan sub-task ST-2 done). Core, scenarios, labs and the dev container are built in
-> ST-3 to ST-9. See the [master plan](Docs/agent-harness-devcontainer-plan.md) for the sub-task list and status.
+> **Status:** all plan sub-tasks are built (ST-1 to ST-9). **What has been run for real:** every lab against Ollama
+> (`local` profile). **Not run for real:** the `hosted` and `watsonx` backends, and Langfuse tracing; they have offline
+> tests only. See [Docs/instructor-notes.md](Docs/instructor-notes.md#evidence-what-has-actually-been-run) and the
+> [master plan](Docs/agent-harness-devcontainer-plan.md).
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    L[labs 00-06<br/>educational content] --> C[src/harness_core<br/>shared harness code]
+    L[labs 00-06 and A1/B1/C1<br/>educational content] --> C[src/harness_core<br/>shared harness code]
     S[scenarios<br/>local / hosted / watsonx] --> C
     C -->|AGENT_SETTING_CONFIG + env| G[CUGA 0.4.6]
     G --> M{LLM backend}
@@ -43,7 +45,7 @@ sequenceDiagram
     participant M as LLM backend
     U->>P: use-profile.sh local|hosted|watsonx
     P-->>U: .env written, smoke test
-    U->>H: run lab (00-06)
+    U->>H: run lab (scripts/run-lab.sh)
     H->>H: preflight (env, reachability)
     H->>G: build agent from active profile
     G->>M: chat + tool calls
@@ -56,9 +58,11 @@ sequenceDiagram
 See [Docs/Quickstart.md](Docs/Quickstart.md). Short version:
 
 ```bash
-cp .env.example .env     # then edit values; .env is git-ignored
-uv sync                  # CPU-only torch, about 2 GB
-scripts/start.sh         # prints the URL
+cp .env.example .env                 # then edit values; .env is git-ignored
+uv sync --group dev                  # CPU-only torch, about 2 GB
+scripts/use-profile.sh local         # or hosted, watsonx
+scripts/smoke_llm.sh                 # must exit 0
+scripts/run-lab.sh 1                 # first agent lab
 ```
 
 ## Project layout
@@ -71,7 +75,7 @@ scripts/start.sh         # prints the URL
 | `scripts/` | `use-profile.sh`, `smoke_llm.sh`, `run-lab.sh`, `live-matrix.sh`, `a2a.sh`, `start.sh`, `stop.sh`, `cleanup.sh`, `cleanup-images.sh` |
 | `tests/` | `unit/`, `contract/`, `live/` (opt-in) |
 | `input/`, `output/` | Inputs are read recursively; results are written with `YYYYmmdd_HHMMSS_` names |
-| `Docs/` | Quickstart, Architecture, master plan |
+| `Docs/` | [Quickstart](Docs/Quickstart.md), [Architecture](Docs/Architecture.md) (flow and decisions), [troubleshooting](Docs/troubleshooting.md), [instructor notes](Docs/instructor-notes.md), master plan |
 
 ## License
 

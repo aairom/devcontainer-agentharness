@@ -438,7 +438,12 @@ Run one at a time; update `Status` and add hand-off notes after each; user revie
 
 ### ST-9 Documentation, audit, delivery - Size S
 - **Outcomes:** README (architecture + workflow diagrams, License), `Docs/Quickstart.md` (per scenario), `Docs/Architecture.md` (Mermaid flow + ADRs), `Docs/instructor-notes.md`, `Docs/troubleshooting.md`; `test-gate` exit 0; `project-audit` clean; executable bits on scripts.
-- **Status:** [ ] pending
+- **Status:** [x] done (2026-12-09)
+- **Hand-off notes:**
+  - New: `Docs/troubleshooting.md` (cross-cutting table, every row tied to an ADR or a run), `Docs/instructor-notes.md` (sessions, checkpoint answers, an "Evidence" table of what was and was not run).
+  - Updated: `README.md` (status line was stale, quick start, `Docs/` row), `Docs/Quickstart.md` (per-scenario first-ten-minutes table), `Docs/Architecture.md` (flow includes A1/B1/C1), `scenarios/README.md`.
+  - **Not done, by design:** no git commit, no license decision (Apache-2.0 stays provisional), no live run of `hosted` or `watsonx`, no run inside the dev container.
+  - Open items for the user are listed in section 12.
 
 ---
 
@@ -454,7 +459,9 @@ Assumptions to verify in ST-1 (not yet evidenced): PyPI package name and Python-
 rootless Podman; sandbox privilege needs; llama.cpp tool-calling flags; whether `cuga doctor` exists (mentioned only in
 `cuga-harness-kit` skill list).
 
-Open items: repo license choice; which local model to recommend; llama.cpp port 9931 vs 8080 (resolve in ST-1).
+Open items: repo license choice (Apache-2.0 provisional); which local model to recommend (granite4.2 verified); llama.cpp tool-calling flags and the stale model path in the user's `models.ini`.
+Still unverified (state this when teaching): `hosted` and `watsonx` against real services; Langfuse delivery; labs inside the dev container and the VS Code reopen flow; a host mount for `~/.cache/cuga`; an offline test for `scripts/a2a.sh start/stop`.
+Resolved: llama.cpp port is 9931 (ADR 16).
 
 ---
 

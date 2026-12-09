@@ -1,6 +1,7 @@
 # Quickstart
 
-Status: dev container (ST-3) and scenario switching (ST-5) ready. Labs 0-6 and scenario labs A1/B1/C1 ready (ST-6 to ST-8).
+Status: everything is built. Only the `local` profile has been run against a real model; `hosted` and `watsonx` have
+offline tests only (see [instructor notes](instructor-notes.md#evidence-what-has-actually-been-run)).
 
 ## Prerequisites
 - Podman (tested with 6.2.1 on macOS) or Docker, and VS Code with the Dev Containers extension. `uv` on the host is optional.
@@ -35,6 +36,16 @@ scripts/smoke_llm.sh             # variables -> reachability -> one real model c
 - `local` needs a model server on the host (Ollama on 11434, llama.cpp on 9931) and a `MODEL_NAME` it lists.
 - Run on the host, `host.containers.internal` does not resolve; use `localhost` there and the alias in the container.
 
+## Per scenario: first ten minutes
+| | `local` | `hosted` | `watsonx` |
+|---|---|---|---|
+| Before | Start Ollama (11434) or llama.cpp (9931) on the host; `ollama pull granite4.2` | Have an API key and base URL | Have an IBM Cloud API key and a project or space ID |
+| Switch | `scripts/use-profile.sh local` | `scripts/use-profile.sh hosted` | `scripts/use-profile.sh watsonx` |
+| Edit `.env` | `MODEL_NAME=<a model your server lists>` | `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `MODEL_NAME` | `WATSONX_API_KEY`, `WATSONX_URL`, `WATSONX_PROJECT_ID` or `WATSONX_SPACE_ID`, `MODEL_NAME` |
+| Check | `scripts/smoke_llm.sh` | `scripts/smoke_llm.sh` | `scripts/smoke_llm.sh` |
+| Scenario lab | `scripts/run-lab.sh A1` | `scripts/run-lab.sh B1` (also set `MODEL_NAME_B`) | `scripts/run-lab.sh C1 --approve` |
+| Live check | `scripts/live-matrix.sh` | `scripts/live-matrix.sh` | `scripts/live-matrix.sh` |
+
 ## Run the labs
 ```bash
 scripts/smoke_llm.sh        # must exit 0 first
@@ -63,7 +74,7 @@ Agent labs need a model with tool calling (verified: Ollama `granite4.2:latest`)
   (`--all` adds Labs 4 and 6; Lab 5 needs `scripts/a2a.sh start`). Only `local` has been run for real; see
   [`Docs/Architecture.md`](Architecture.md) ADR 58-63.
 
-## Troubleshooting (more in ST-9)
+## Troubleshooting (full list: [`troubleshooting.md`](troubleshooting.md))
 - `uv sync` is very slow or fails with "Try again" on Podman: the VM resolver is slow on IPv6 lookups. Rebuild with the
   default image (glibc uv) and, if needed, add `"--dns-opt=no-aaaa"` to `runArgs`, or `--dns=<your resolver>`.
 - `.venv` not writable: `podman volume rm agent-harness-venv` and reopen the container.

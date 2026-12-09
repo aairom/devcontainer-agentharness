@@ -1,0 +1,72 @@
+# Troubleshooting
+
+Start with `scripts/smoke_llm.sh`. It checks variables, then reachability, then one real model call, prints what is
+wrong and the command that fixes it, and exits 0 only when the backend is ready. Backend-specific problems are in
+`scenarios/<name>/TROUBLESHOOTING.md` ([local](../scenarios/local/TROUBLESHOOTING.md),
+[hosted](../scenarios/hosted/TROUBLESHOOTING.md), [watsonx](../scenarios/watsonx/TROUBLESHOOTING.md)). This file holds
+the cross-cutting items. Every row below was met while building the lab; the ADR number points to the evidence in
+[`Architecture.md`](Architecture.md).
+
+```mermaid
+flowchart TD
+    S[Something fails] --> Q{smoke_llm.sh exits 0?}
+    Q -- no --> SC[Scenario TROUBLESHOOTING.md]
+    Q -- yes --> L{Which lab?}
+    L -->|0-3, 6| T[Tables below]
+    L -->|5| A2[scripts/a2a.sh status, .run/a2a/*.log]
+    L -->|scenario lab| SL[labs/scenario-labs README]
+```
+
+## Dev container and tools
+| Symptom | Cause | Fix |
+|---|---|---|
+| `uv sync` very slow or "Try again" on Podman | The Podman VM answers IPv6 (AAAA) lookups only after a 16 s timeout; a musl uv binary then fails (ADR 22) | Use the default image (glibc uv); if needed add `"--dns-opt=no-aaaa"` to `runArgs` or `--dns=<your resolver>` |
+| Container start fails: `.env` not found | `--env-file` is read before the file exists | The `initializeCommand` copies `.env.example`; or run `cp .env.example .env` yourself |
+| Dev Containers extension still calls `docker` | Podman not configured | VS Code setting `"dev.containers.dockerPath": "podman"`; `podman machine` must be running |
+| `.venv` not writable | Named volume created as root earlier | `podman volume rm agent-harness-venv`, reopen the container (ADR 20) |
+| Value in `.env` ignored or has quotes in it | `--env-file` does not expand `${VAR}` and keeps quotes (ADR 23) | Plain `KEY=value`; repeat the URL instead of referencing another variable |
+| Edited `.env` but the container still uses the old value | The container environment was fixed at creation | Labs read `.env` first (`prefer_file`, ADR 37); for other tools rebuild or re-source |
+| A change to `pyproject.toml` has no effect | The lock file is stale | `uv lock && uv sync --group dev`; never use `pip` here |
+| Port in use | 7860, 8001, 8002 taken; on macOS 5000 belongs to AirDrop | Change `APP_PORT`, `REGISTRY_PORT`, `PROVIDER_PORT`, `CONSUMER_PORT` in `.env`; never 5000 |
+| `host.containers.internal` does not resolve | Running on the host, not in the container | On the host use `localhost`; in the container use the alias (ADR 14) |
+
+## Labs
+| Symptom | Cause | Fix |
+|---|---|---|
+| `ERROR: ... is a 'local' scenario lab, but the active profile is ...` | Scenario labs belong to one profile (ADR 58) | `scripts/use-profile.sh <profile>`, or `--any-profile` for a dry run |
+| Agent answers in prose, no tool call (Lab 1, 4, 6) | The model is weak at tool calling | Use a tool-capable model (verified: Ollama `granite4.2:latest`); in Lab 6 the knowledge agent also needs `execution_mode="function_calling"` (ADR 57) |
+| The answer shows raw `<tool_call>...` text | Same cause as above, in the default execution mode | Use `function_calling` mode with at least one tool (ADR 28, 57) |
+| `Code must use at least one variable or tool from context` | The supervisor's model answered instead of delegating (ADR 47) | Better tool-calling model; compare with the trajectory (Lab 3) |
+| An old guard answers a new request in Lab 2 | CUGA persists policies in `.cuga/` and a sqlite db and reloads them (ADR 40) | Labs use `ISOLATED_POLICIES`; for your own code pass the same keyword arguments |
+| `Event loop is closed` on the second agent | CUGA caches a client bound to the first loop (ADR 43) | Use `lab_support.run`, which keeps one loop |
+| Receipt or trajectory missing | Feature flag set after `cuga.config` was imported (ADR 38) | Use `lab_support.feature_flags` |
+| Trajectory file named `.json`, hidden | No session id (ADR 41) | Call `tracker.generate_session_id()` before `start_experiment` |
+| `cuga viz` fails | It needs the `cuga-viz` package, which is not on PyPI (ADR 42) | Lab 3 prints the steps as text and saves them to `output/` |
+| A tool times out | Sandbox runs each block for at most 30 s by default | `DYNACONF_ADVANCED_FEATURES__SANDBOX_EXECUTION_TIMEOUT=<seconds>` |
+| Lab 6 fails at ingest | The embedding model or a tokenizer file is not cached and there is no internet (ADR 55, 60) | Run Lab 6 once online; the cache is `~/.cache/cuga/fastembed`, lost when the container is rebuilt |
+| Lab 6 answer has no `[1] file` source | The model did not search or did not cite `[sN]` ids (ADR 56, 57) | Use a tool-capable model; check the raw answer, not only that the lab exits 0 |
+| `chat/completions` returns 500 while `/v1/models` is 200 (llama.cpp) | The router loads the model on the first request and the model path may be stale (ADR 17) | Check the server's model list and path; retry after the model loads |
+
+## Lab 5 (A2A)
+| Symptom | Cause | Fix |
+|---|---|---|
+| `GATEWAY_TOKEN is empty` | No token in `.env` | `scripts/use-profile.sh <profile>` generates one |
+| `registry exited; see .run/a2a/registry.log` | Port busy, or the wheel lacks the registry config (ADR 48) | The launcher sets `MCP_SERVERS_FILE`; free the port or change `REGISTRY_PORT` |
+| `401 bad or missing X-Gateway-Token` | Wrong header name (ADR 51) | Send `X-Gateway-Token`, not `Authorization` |
+| `Connection refused` from the lab | Processes not up, or wrong start order | `scripts/a2a.sh status`, then `start` (registry, provider, consumer) |
+| Processes left after a crash | The launcher's sessions outlive the shell (ADR 52) | `scripts/a2a.sh stop`; check with `pgrep -fl "uvicorn\|cuga start"` |
+
+## Scenario labs
+| Symptom | Cause | Fix |
+|---|---|---|
+| A1 lists `huggingface.co` as blocked | An embedding model is not cached (ADR 60) | Run any lab once online, then repeat |
+| A1 passes but the lab fails offline on your machine | The guard sees only this Python process, and only the hosts we tried | Also turn the network off for real |
+| B1 asks for `MODEL_NAME_B` | Only one model configured | Set it in `.env` or pass `--model-b` |
+| B1 row marked "answered without calling the tool" | That model skipped the tool | Its numbers are not comparable; pick another model |
+| C1 says `Tracing: off` | Langfuse variables missing or flag not `true` (ADR 62) | Set all three `LANGFUSE_*` and `DYNACONF_ADVANCED_FEATURES__LANGFUSE_TRACING=true`; delivery is not checked |
+
+## Cleaning up
+- `scripts/a2a.sh stop` and `scripts/stop.sh` stop what the labs start.
+- `scripts/cleanup.sh` removes `.venv`, `__pycache__`, `.run`; `scripts/cleanup-images.sh` removes pulled images.
+- Volumes: `podman volume rm agent-harness-venv agent-harness-uv-cache`.
+- Results in `output/` are kept; delete them yourself if you want them gone.

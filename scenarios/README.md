@@ -12,7 +12,7 @@ variables, defaults, reachability or credential checks, and docs. Behavior lives
 | `AGENT_SETTING_CONFIG` | `settings.openai.toml` | `settings.openai.toml` | `settings.watsonx.toml` |
 | Privacy | highest, nothing leaves the machine | lowest | enterprise-governed |
 | Tool calling | depends on model and server | high | high (model dependent) |
-| Verified in this repo | live against Ollama; llama.cpp failure mode reproduced | offline tests only | offline tests only |
+| Verified in this repo | live against Ollama (all labs); llama.cpp failure mode reproduced | offline tests only | offline tests only |
 
 ## Switch scenario
 
