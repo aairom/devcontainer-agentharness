@@ -1,0 +1,7 @@
+name = "watsonx"
+title = "IBM watsonx.ai - Enterprise track"
+required_env = ["WATSONX_API_KEY", "WATSONX_URL", "MODEL_NAME"]
+optional_env = ["WATSONX_PROJECT_ID", "WATSONX_SPACE_ID", "WATSONX_APIKEY"]
+default_agent_setting = "settings.watsonx.toml"
+smoke_prompt = "Reply with the single word: ready"
+notes = "Needs internet, an IBM Cloud API key and exactly one of project or space ID."

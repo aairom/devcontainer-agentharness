@@ -1,0 +1,58 @@
+# syntax=docker/dockerfile:1
+# Dev container image for the Agent Harness Lab. Valid as both Dockerfile and Containerfile.
+# One image for all scenarios (plan rule 1): scenario differences are data in .env, never separate images.
+#
+# Design (Docs/Architecture.md ADR 2, 12, 20, 21, 22):
+#  - The base image is pinned by multi-arch INDEX digest (amd64 + arm64); the tag is kept as a comment.
+#  - uv comes from the PyPI wheel (glibc build), NOT from ghcr.io/astral-sh/uv: that image ships a static musl
+#    binary whose resolver failed ("Try again") on a Podman VM with slow AAAA lookups, while glibc uv worked.
+#  - apt packages are pinned to the exact versions of that base (Debian 13 trixie). When the base digest is
+#    bumped, re-query with `apt-cache policy git curl jq ca-certificates` and update the pins together.
+#  - Python deps are NOT baked in. They are 2 GB and change often, so they are installed by
+#    .devcontainer/post-create.sh into a named volume (.venv). The image stays small.
+#  - Non-root user with a fixed uid/gid 1000 so bind-mounted files keep sane ownership.
+#  - No secrets, no `COPY .env`. Configuration arrives at run time through --env-file.
+
+# ---- Build stage: pip lives only here; only the installed uv reaches the runtime image ----
+# docker.io/library/python:3.12-slim (Python 3.12.16 when pinned)
+FROM docker.io/library/python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS build
+RUN pip install --no-cache-dir --prefix=/install uv==0.13.13
+
+# ---- Runtime stage ----
+FROM docker.io/library/python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+
+ARG USERNAME=harness
+ARG USER_UID=1000
+ARG USER_GID=1000
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=never \
+    UV_PROJECT_ENVIRONMENT=/workspace/.venv \
+    UV_CACHE_DIR=/home/harness/.cache/uv
+
+# git for lab 5 (fetch-cuga-sources.sh), curl and jq for the A2A health checks, ca-certificates for HTTPS.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        git=1:2.47.3-0+deb13u1 \
+        curl=8.14.1-2+deb13u7 \
+        jq=1.7.1-6+deb13u4 \
+        ca-certificates=20250419+deb13u1 \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --gid "${USER_GID}" "${USERNAME}" \
+    && useradd --uid "${USER_UID}" --gid "${USER_GID}" --create-home --shell /bin/bash "${USERNAME}" \
+    && mkdir -p /workspace/.venv /home/${USERNAME}/.cache/uv \
+    && chown -R "${USERNAME}:${USERNAME}" /workspace /home/${USERNAME}
+
+COPY --from=build /install /usr/local
+
+WORKDIR /workspace
+USER ${USERNAME}
+
+# Liveness for the long-running dev container: the workspace must be mounted and uv must run.
+# (Ignored by `podman build` in OCI format, honored with `--format docker` and by Docker.)
+HEALTHCHECK --interval=60s --timeout=5s --retries=3 CMD uv --version >/dev/null && test -d /workspace || exit 1
+
+# Keeps the container alive for the Dev Containers tooling; the labs start their own processes.
+CMD ["sleep", "infinity"]

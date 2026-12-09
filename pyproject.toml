@@ -1,0 +1,49 @@
+[project]
+name = "agent-harness-lab"
+version = "0.1.0"
+description = "Didactic agent harness labs on Dev Containers, built around CUGA"
+readme = "README.md"
+requires-python = ">=3.12,<3.15"
+# ST-1 findings (Docs/Architecture.md ADR 1, 3, 4):
+# - cuga is pinned exactly.
+# - torch and torchvision MUST be direct dependencies, otherwise [tool.uv.sources]
+#   is ignored for them and the CUDA wheels (6.6 GB) are installed instead of CPU (2.0 GB).
+dependencies = [
+    "cuga==0.4.6",
+    "torch",
+    "torchvision",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+]
+
+[tool.uv]
+# Application, not a library: nothing to build or install, only dependencies.
+package = false
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+torchvision = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"  # nosecret: public package index, not configurable via .env
+explicit = true
+
+[tool.pytest.ini_options]
+# `src` for harness_core, `.` for scenarios and labs (import-direction rules are tested in tests/contract).
+pythonpath = ["src", "."]
+testpaths = ["tests", "scenarios", "labs"]
+markers = [
+    "live: needs a running LLM backend; opt-in with `-m live`",
+]
+addopts = "-m 'not live' --import-mode=importlib"
+# pytest-asyncio (pulled in by cuga) warns when this is unset
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"

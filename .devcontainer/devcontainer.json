@@ -1,0 +1,59 @@
+{
+  // One image and one config for all scenarios (plan rule 1). Scenario differences live in .env, not here.
+  // Podman users: set the VS Code user setting "dev.containers.dockerPath": "podman" (see Docs/Quickstart.md).
+  "name": "agent-harness-lab",
+
+  "build": {
+    "dockerfile": "Containerfile",
+    // The Containerfile copies nothing from the project, so the context is only this folder
+    // (keeps the 2 GB .venv out of the build context).
+    "context": "."
+  },
+
+  // Runs on the HOST before the container is created: --env-file below fails if .env does not exist yet.
+  "initializeCommand": "test -f .env || cp .env.example .env",
+
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind",
+  "workspaceFolder": "/workspace",
+
+  "runArgs": [
+    "--env-file=${localWorkspaceFolder}/.env",
+    // Needed on Linux Docker; harmless on Podman and Docker Desktop. UNVERIFIED on Linux (Docs/Architecture.md ADR 15).
+    "--add-host=host.docker.internal:host-gateway"
+  ],
+
+  // Named volumes: the Linux .venv never mixes with a host (macOS) .venv, and installs survive rebuilds.
+  "mounts": [
+    "source=agent-harness-venv,target=/workspace/.venv,type=volume",
+    "source=agent-harness-uv-cache,target=/home/harness/.cache/uv,type=volume"
+  ],
+
+  "containerUser": "harness",
+  "remoteUser": "harness",
+
+  // Never 5000 (AirDrop on macOS). 7860 consumer / chat UI, 8001 registry, 8002 provider (Lab 5).
+  "forwardPorts": [7860, 8001, 8002],
+  "portsAttributes": {
+    "7860": { "label": "CUGA UI / A2A consumer", "onAutoForward": "notify" },
+    "8001": { "label": "CUGA registry", "onAutoForward": "silent" },
+    "8002": { "label": "CUGA A2A provider", "onAutoForward": "silent" }
+  },
+
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "charliermarsh.ruff",
+        "redhat.vscode-yaml",
+        "tamasfe.even-better-toml",
+        "humao.rest-client"
+      ],
+      "settings": {
+        "python.defaultInterpreterPath": "/workspace/.venv/bin/python",
+        "python.testing.pytestEnabled": true
+      }
+    }
+  }
+}

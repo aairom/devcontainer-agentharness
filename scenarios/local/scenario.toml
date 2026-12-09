@@ -1,0 +1,7 @@
+name = "local"
+title = "Local model on the host (llama.cpp or Ollama) - Sovereign classroom"
+required_env = ["OPENAI_BASE_URL", "OPENAI_API_KEY", "MODEL_NAME"]
+optional_env = ["LLM_BASE_URL"]
+default_agent_setting = "settings.openai.toml"
+smoke_prompt = "Reply with the single word: ready"
+notes = "No internet needed at runtime; the model runs on the host and the harness in the container."

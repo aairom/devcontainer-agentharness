@@ -1,0 +1,31 @@
+# --- managed by git-hygiene skill ---
+.env
+.env.*
+!.env.example
+_*/
+node_modules/
+.venv/
+__pycache__/
+.playwright-mcp/
+.run/
+*.onnx
+*.onnx.data
+*.so
+*.tgz
+*.tar.gz
+*.zip
+*.dylib
+input/*
+!input/.gitkeep
+output/*
+!output/.gitkeep
+AGENTS.md
+.bob/mcp.json
+.bob/audit/
+
+# --- project specific (ST-2) ---
+# written by scripts/use-profile.sh; .env.bak and _sources/ are already covered above
+.active-profile
+# scenario profile blocks are placeholders only and must be committed (the .env.* rule above would hide them)
+!scenarios/*/.env.template
+!scenarios/shared.env.template

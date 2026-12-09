@@ -1,0 +1,7 @@
+name = "hosted"
+title = "Hosted OpenAI-compatible API - Fast start"
+required_env = ["OPENAI_BASE_URL", "OPENAI_API_KEY", "MODEL_NAME"]
+optional_env = ["GROQ_API_KEY"]
+default_agent_setting = "settings.openai.toml"
+smoke_prompt = "Reply with the single word: ready"
+notes = "Needs internet and an API key; prompts and tool results leave this machine."
