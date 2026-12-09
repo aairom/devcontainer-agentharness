@@ -1,6 +1,6 @@
 # Quickstart
 
-Status: dev container (ST-3) and scenario switching (ST-5) ready. Labs 0-3 ready (ST-6); Labs 4-6 arrive in ST-7.
+Status: dev container (ST-3) and scenario switching (ST-5) ready. Labs 0-6 ready (ST-6, ST-7).
 
 ## Prerequisites
 - Podman (tested with 6.2.1 on macOS) or Docker, and VS Code with the Dev Containers extension. `uv` on the host is optional.
@@ -42,6 +42,11 @@ scripts/run-lab.sh 0        # hello harness (no CUGA)
 scripts/run-lab.sh 1        # hello agent
 scripts/run-lab.sh 2 --deny # policies; omit the flag to be asked, or use --approve
 scripts/run-lab.sh 3        # observability; report saved to output/
+scripts/run-lab.sh 4        # supervisor with two specialists
+scripts/run-lab.sh 6        # knowledge with citations (first run downloads a ~190 MB embedding model)
+scripts/a2a.sh start        # Lab 5: registry + provider + consumer, detached (needs GATEWAY_TOKEN in .env)
+scripts/run-lab.sh 5
+scripts/a2a.sh stop         # always stop the three processes afterwards
 ```
 Each lab has a README with expected output and checkpoint questions; see [`labs/README.md`](../labs/README.md).
 Agent labs need a model with tool calling (verified: Ollama `granite4.2:latest`); the first agent start takes ~10 s.

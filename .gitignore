@@ -29,3 +29,6 @@ AGENTS.md
 # scenario profile blocks are placeholders only and must be committed (the .env.* rule above would hide them)
 !scenarios/*/.env.template
 !scenarios/shared.env.template
+
+# CUGA writes policy and knowledge state here when run from the project root; the labs avoid it
+.cuga/

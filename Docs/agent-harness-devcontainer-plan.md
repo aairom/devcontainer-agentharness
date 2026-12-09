@@ -411,8 +411,18 @@ Run one at a time; update `Status` and add hand-off notes after each; user revie
   - **For ST-7:** reuse `lab_support.run`, `ISOLATED_POLICIES` (supervisor agents also persist policies) and `demo_tools`; labs 4-6 need `fetch-cuga-sources.sh`, `GATEWAY_TOKEN` and ports 8001/8002/7860.
 
 ### ST-7 Labs 4-6 - Size M
-- **Outcomes:** Supervisor, A2A (three-process launch inside `start.sh`, health checks, generated `GATEWAY_TOKEN`), knowledge lab reading `input/` recursively.
-- **Status:** [ ] pending
+- **Outcomes:** Supervisor, A2A (three-process launch, health checks, generated `GATEWAY_TOKEN`), knowledge lab reading `input/` recursively.
+- **Status:** [x] done (2026-12-09)
+- **Hand-off notes:**
+  - Labs: `04-supervisor` (supervisor + two specialists; proof is `demo_tools.UPDATES`), `05-a2a` (client for three processes), `06-stretch-knowledge` (documents from `input/` recursively, bundled `sample/` fallback, citations, answer saved to `output/`). Each has `README.md`, `lab.py`, `test_lab.py`.
+  - New: `scripts/a2a.sh start|stop|status` (separate from `start.sh`, own sessions, health checks, refuses without `GATEWAY_TOKEN`), `src/harness_core/a2a_demo.py`, lab YAML files in `labs/05-a2a/`.
+  - **Live-verified on Ollama `granite4.2:latest`:** Lab 4 (~80 s), Lab 5 (direct A2A and via the consumer, ~68 s, clean stop), Lab 6 (~50 s). Hosted and watsonx not verified live.
+  - Findings: ADR 46-56 (supervisor protocol, registry config missing from the wheel, `CUGA_DBS_DIR`, A2A wiring, `X-Gateway-Token`, setsid launcher, knowledge settings, embedding download, citation ids).
+  - **Deviation:** `fetch-cuga-sources.sh` was not created: the upstream examples are not used (ADR 53). Add it only if you want the upstream source for reference.
+  - **Lab 6 needs internet once** (embedding model, ADR 55). Pointers to the events service and Evolve memory are in its README, not exercised.
+  - Not covered by tests: a real `a2a.sh start/stop` cycle (only usage, status-when-down and the no-token refusal); it was exercised by hand and by the live Lab 5 test.
+  - `.cuga/` is now git-ignored (CUGA writes policy and knowledge state there when run from the project root; the labs avoid it). No `.cuga/` files are tracked.
+  - **For ST-8:** scenario labs reuse the same helpers; keep the live matrix to small prompts (Lab 4 and 5 are the slow ones).
 
 ### ST-8 Scenario labs and live matrix - Size M
 - **Outcomes:** A1/B1/C1 labs; live test subset per profile; results saved to `output/` timestamped; troubleshooting docs updated with real findings.

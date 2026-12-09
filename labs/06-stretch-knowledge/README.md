@@ -1,0 +1,71 @@
+# Lab 6 (stretch) - Knowledge with citations
+
+**Level:** stretch  **Time:** 20 min  **Needs:** Lab 1 done; the first run needs internet access once.
+
+## Objective
+Let the agent answer from your own documents and show which file and section each claim came from.
+
+## Run
+```bash
+scripts/run-lab.sh 6
+```
+Put your own documents (`.md`, `.txt`, `.pdf`, `.docx`, `.html`) anywhere under `input/`; the lab reads it
+**recursively**. When `input/` has no usable file, the lab indexes the two sample files in
+`labs/06-stretch-knowledge/sample/` (travel policy and expense claims), so it always runs. The answer is saved to
+`output/` as `YYYYmmdd_HHMMSS_lab6_answer.txt`.
+
+To ask your own question, edit `QUESTION` in `lab.py`.
+
+## What happens
+```mermaid
+flowchart LR
+    D[input/ or sample/] -->|ingest: split, embed| V[(vector store<br/>temp folder)]
+    Q[question] --> A[agent]
+    A -->|knowledge_search_knowledge| V
+    V -->|top chunks + cite ids| A
+    A --> R[answer with 1, 2 + sources]
+```
+- `CugaAgent(enable_knowledge=True, enable_citations=True)` adds one tool, `knowledge_search_knowledge`.
+- `agent.knowledge.ingest(...)` splits each file into chunks and stores one vector per chunk.
+- The model cites chunks with `[s1]`; CUGA turns that into numbered `[1]` and fills `result.sources`
+  (file, section, score, snippet).
+- The store is a temporary folder, so each run starts clean and nothing is written to `.cuga/`.
+  Knowledge is off by default in CUGA; the lab switches it on only for its own run.
+
+## Embedding model (read this)
+Retrieval needs an embedding model. CUGA uses `fastembed` and downloads a small model (about 190 MB) from Hugging
+Face on the first ingest (`intfloat/multilingual-e5-small`), then caches it in `~/.cache/cuga/fastembed`. Inside the dev
+container that folder is not kept across rebuilds, so a rebuilt container downloads it again. So the **first run needs internet access**; after that it works offline.
+Only the embedder is downloaded: your documents and questions stay on this machine, and the chat model is still
+the one from your profile. The first ingest also takes 10-15 s because the document parser starts up.
+
+## Expected output (wording and scores vary)
+```
+Documents (labs/06-stretch-knowledge/sample/): expense_claims.md, travel_policy.md
+Question: What is the daily meal allowance, and who has to approve a business class flight?
+
+Answer: The daily meal allowance is 60 euros [1]. Business class needs approval from a vice president [1].
+
+Sources:
+  [1] travel_policy.md > Travel policy  (score 0.66)
+      Employees may book economy flights for trips under 6 hours. ...
+```
+
+## Beyond this lab (pointers, not exercises)
+- **Events service:** CUGA ships a separate events service (`CUGA_EVENTS_ENABLED`, used by the consumer in Lab 5)
+  that can trigger runs on a schedule, for example a recurring report over these documents.
+- **Evolve memory:** CUGA can keep what it learned across runs (the `cuga[evolve]` family of features). It is not
+  part of the baseline and is not tested here.
+
+## Checkpoint questions
+1. Which sentence of the answer is *not* supported by a source, if any? How would you find out?
+2. What happens to the answer if you delete `travel_policy.md` from the store? Try a question it alone could answer.
+3. Why does a citation make a wrong answer easier to catch than a plain answer?
+
+## Common errors
+| Message | Cause and fix |
+|---|---|
+| Hangs on "Indexing documents" | First run downloading the embedding model; wait, or check your network. |
+| `could not index <file>` | Unsupported or unreadable file. Remove it from `input/` or convert it to `.md`. |
+| `(none - the answer did not cite a document)` | The model did not call the search tool. Use a model with reliable tool calling. |
+| Answer cites `[1]` but says something the file does not | Small models paraphrase loosely; compare the snippet with the claim. |
