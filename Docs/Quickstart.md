@@ -66,6 +66,11 @@ Agent labs need a model with tool calling (verified: Ollama `granite4.2:latest`)
 ## Run the demo app
 - Start: `scripts/start.sh` (runs `APP_START_CMD` detached and prints the URL; default is the CUGA demo on port 7860).
 - Stop: `scripts/stop.sh`.
+- Settings persistence (ADR 65): `start.sh` keeps the web UI settings in `.cuga/dbs/` (git-ignored, survives restarts, `uv sync` and `cleanup.sh`)
+  and starts the knowledge engine enabled. In **Manage**, use **Publish** after changing settings: a restart applies the published
+  version, not the draft. Override `CUGA_DBS_DIR`, `DYNACONF_STORAGE__PRESERVE_CONFIGS_ON_STARTUP` or `DYNACONF_KNOWLEDGE__ENABLED` in `.env`.
+  After switching profile or model, also remove `.cuga/dbs/` (a stored model name can outlive the `.env` change, ADR 65).
+  Uploaded documents are not part of this; Lab 6 stays ephemeral. To reset the settings, stop the app and remove `.cuga/dbs/`.
 
 ## Test
 - `bash .bob/skills/test-gate/scripts/run_tests.sh .` (live tests are opt-in).

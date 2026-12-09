@@ -197,5 +197,52 @@ class LiveMatrixScriptTest(unittest.TestCase):
         self.assertIn(".venv is missing", result.stderr)
 
 
+class StartScriptPersistenceTest(unittest.TestCase):
+    """scripts/start.sh must hand the app a persistent settings store (ADR 65); the app is replaced by a probe."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        shutil.copytree(ROOT / "scripts", self.root / "scripts")
+
+    def tearDown(self):
+        subprocess.run(["bash", "scripts/stop.sh"], cwd=self.root, capture_output=True, timeout=30, check=False)
+        self.tmp.cleanup()
+
+    def start(self, env_file=""):
+        seen = self.root / "seen.txt"
+        (self.root / ".env").write_text(
+            f"APP_START_CMD=\"env | grep -E '^(CUGA_|DYNACONF_)' > {seen}; sleep 5\"\nAPP_PORT=7899\n{env_file}"
+        )
+        clean = {k: v for k, v in os.environ.items() if not k.startswith(("CUGA_", "DYNACONF_"))}
+        result = subprocess.run(
+            ["bash", "scripts/start.sh"], cwd=self.root, env=clean, capture_output=True, text=True, timeout=60, check=False
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for _ in range(20):
+            if seen.exists() and seen.read_text():
+                break
+            subprocess.run(["sleep", "0.25"], check=False)
+        return dict(line.split("=", 1) for line in seen.read_text().splitlines())
+
+    def test_defaults_keep_settings_outside_venv_and_reload_them(self):
+        seen = self.start()
+        self.assertEqual(Path(seen["CUGA_DBS_DIR"]).resolve(), (self.root / ".cuga" / "dbs").resolve())
+        self.assertTrue((self.root / ".cuga" / "dbs").is_dir())
+        self.assertNotIn(".venv", seen["CUGA_DBS_DIR"])
+        self.assertEqual(seen["DYNACONF_STORAGE__PRESERVE_CONFIGS_ON_STARTUP"], "local")
+        self.assertEqual(seen["DYNACONF_KNOWLEDGE__ENABLED"], "true")
+
+    def test_env_file_overrides_every_default(self):
+        custom = self.root / "elsewhere"
+        seen = self.start(
+            f"CUGA_DBS_DIR={custom}\nDYNACONF_STORAGE__PRESERVE_CONFIGS_ON_STARTUP=prod\nDYNACONF_KNOWLEDGE__ENABLED=false\n"
+        )
+        self.assertEqual(seen["CUGA_DBS_DIR"], str(custom))
+        self.assertEqual(seen["DYNACONF_STORAGE__PRESERVE_CONFIGS_ON_STARTUP"], "prod")
+        self.assertEqual(seen["DYNACONF_KNOWLEDGE__ENABLED"], "false")
+        self.assertTrue(custom.is_dir())
+
+
 if __name__ == "__main__":
     unittest.main()

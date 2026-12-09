@@ -9,6 +9,15 @@ cd "$ROOT"
 if [ -f .env ]; then set -a; . ./.env; set +a; fi
 
 : "${APP_START_CMD:?Set APP_START_CMD in .env (e.g. 'uv run streamlit run app.py --server.port \$APP_PORT')}"
+# Persistence for the CUGA web UI settings (ADR 65). Each value can be overridden in .env.
+#  - CUGA_DBS_DIR: SQLite store for UI settings; default lives outside .venv so reinstalls and cleanup.sh keep it.
+#  - preserve_configs_on_startup=local: keep saved configs instead of re-seeding defaults at every start.
+#  - knowledge.enabled: the engine reads this at boot, not from the stored config.
+export CUGA_DBS_DIR="${CUGA_DBS_DIR:-$ROOT/.cuga/dbs}"
+export DYNACONF_STORAGE__PRESERVE_CONFIGS_ON_STARTUP="${DYNACONF_STORAGE__PRESERVE_CONFIGS_ON_STARTUP:-local}"
+export DYNACONF_KNOWLEDGE__ENABLED="${DYNACONF_KNOWLEDGE__ENABLED:-true}"
+mkdir -p "$CUGA_DBS_DIR"
+
 APP_HOST="${APP_HOST:-localhost}"
 APP_PORT="${APP_PORT:-8501}"
 if [ "$APP_PORT" = "5000" ] && [ "$(uname -s)" = "Darwin" ]; then

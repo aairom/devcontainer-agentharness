@@ -30,6 +30,8 @@ flowchart TD
 | Port in use | 7860, 8001, 8002 taken; on macOS 5000 belongs to AirDrop | Change `APP_PORT`, `REGISTRY_PORT`, `PROVIDER_PORT`, `CONSUMER_PORT` in `.env`; never 5000 |
 | `host.containers.internal` does not resolve | Running on the host, not in the container | On the host use `localhost`; in the container use the alias (ADR 14) |
 | Web UI answers `Error: Agent request failed (ref <id>)` | The ref only hides the cause. Find it: `grep <id> .run/app.log` gives `Agent event stream failed (OpenAIConnectionError)`; a few lines up, `nodename nor servname provided` means the app (started on the host by `scripts/start.sh`) uses `OPENAI_BASE_URL=http://host.containers.internal:...`, a name that only resolves inside the container. A placeholder `MODEL_NAME=changeme-model-name` fails the same way at the next step | On the host, set `OPENAI_BASE_URL` and `LLM_BASE_URL` to `http://localhost:11434/v1` (Ollama) or `http://localhost:9931/v1` (llama.cpp) and `MODEL_NAME` to a model the server lists, then `scripts/stop.sh && scripts/start.sh`. Or start the app inside the dev container, where the alias resolves |
+| Web UI settings (RAG, Knowledge) are gone after a restart | Older start without persistence, or changes were saved as a draft only | Start with `scripts/start.sh` (ADR 65 keeps `.cuga/dbs/`), then **Publish** in Manage; a restart applies the published version, not the draft |
+| Model name in the web UI is stale after changing `.env` | The stored config keeps the model name from the first start | Stop the app, remove `.cuga/dbs/`, start again (this resets all saved UI settings) |
 
 ## Labs
 | Symptom | Cause | Fix |
