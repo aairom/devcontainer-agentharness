@@ -401,7 +401,14 @@ Run one at a time; update `Status` and add hand-off notes after each; user revie
 
 ### ST-6 Labs 0-3 - Size M
 - **Outcomes:** Hello Harness, Hello Agent, Guardrails, Observability, each with README, code, offline test.
-- **Status:** [ ] pending
+- **Status:** [x] done (2026-12-09)
+- **Hand-off notes:**
+  - Labs: `labs/00-hello-harness` (plain loop, no CUGA), `01-hello-agent`, `02-policies` (intent guard + human approval, `--approve`/`--deny`), `03-observability` (receipt + trajectory text report saved to `output/`). Each has `README.md`, `lab.py`, `test_lab.py` (real SDK + `FakeLLM`, plus one `@pytest.mark.live`). `labs/README.md` has the map and checkpoint index.
+  - New core: `demo_tools.py`, `lab_support.py` (`lab_settings`, `run`, `feature_flags`, `ISOLATED_POLICIES`, approval helpers, trajectory helpers); `scripts/run-lab.sh <n|name> [args]` (executable, tested).
+  - **Live-verified on Ollama `granite4.2:latest`:** all four labs run end to end; the 4 live tests passed twice in a row. Hosted and watsonx still not verified live.
+  - Findings (ADR 38-45): flag/import-order trap, approval protocol, policies persist across runs (`.cuga/`), tracker call order, `cuga viz` unavailable, one event loop per process, tool-call key is `arguments`.
+  - Tests: 193 offline pass (plus the new script tests). Gates run at the end of ST-6; see the summary given to the user.
+  - **For ST-7:** reuse `lab_support.run`, `ISOLATED_POLICIES` (supervisor agents also persist policies) and `demo_tools`; labs 4-6 need `fetch-cuga-sources.sh`, `GATEWAY_TOKEN` and ports 8001/8002/7860.
 
 ### ST-7 Labs 4-6 - Size M
 - **Outcomes:** Supervisor, A2A (three-process launch inside `start.sh`, health checks, generated `GATEWAY_TOKEN`), knowledge lab reading `input/` recursively.

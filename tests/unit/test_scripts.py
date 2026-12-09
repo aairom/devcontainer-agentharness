@@ -35,7 +35,7 @@ class ScriptsTest(unittest.TestCase):
         )
 
     def test_scripts_in_repo_are_executable(self):
-        for name in ("use-profile.sh", "smoke_llm.sh"):
+        for name in ("use-profile.sh", "smoke_llm.sh", "run-lab.sh"):
             mode = (ROOT / "scripts" / name).stat().st_mode
             self.assertTrue(mode & stat.S_IXUSR, f"scripts/{name} is not executable")
 
@@ -99,6 +99,47 @@ class ScriptsTest(unittest.TestCase):
         self.assertEqual(out.returncode, 0)
         self.assertIn("Smoke test failed", out.stderr)
         self.assertEqual((self.root / ".active-profile").read_text().strip(), "local")
+
+
+class RunLabScriptTest(unittest.TestCase):
+    """scripts/run-lab.sh resolves a lab by number or folder name and runs its lab.py with the project on the path."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        (self.root / "scripts").mkdir()
+        shutil.copy(ROOT / "scripts" / "run-lab.sh", self.root / "scripts" / "run-lab.sh")
+        (self.root / ".venv" / "bin").mkdir(parents=True)
+        (self.root / ".venv" / "bin" / "python").symlink_to(sys.executable)
+        lab = self.root / "labs" / "01-demo"
+        lab.mkdir(parents=True)
+        (lab / "lab.py").write_text("import sys\nprint('ran', sys.argv[1:])\n")
+        (self.root / "labs" / "02-nolab").mkdir()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def sh(self, *args):
+        return subprocess.run(
+            ["bash", "scripts/run-lab.sh", *args], check=False, cwd=self.root, capture_output=True, text=True, timeout=60
+        )
+
+    def test_runs_by_number_and_passes_arguments(self):
+        for ref in ("1", "01", "01-demo"):
+            result = self.sh(ref, "--deny")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("ran ['--deny']", result.stdout)
+
+    def test_unknown_or_missing_lab_is_an_error(self):
+        for ref in ("9", "02", "nope"):
+            result = self.sh(ref)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("no runnable lab", result.stderr)
+
+    def test_usage_without_arguments(self):
+        result = self.sh()
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("Usage:", result.stderr)
 
 
 if __name__ == "__main__":

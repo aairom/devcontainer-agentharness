@@ -65,10 +65,10 @@ scripts/start.sh         # prints the URL
 
 | Path | Purpose |
 |---|---|
-| `src/harness_core/` | Shared harness code (config, backend registry, preflight, LLM client, smoke test, fakes) |
+| `src/harness_core/` | Shared harness code (config, backend registry, preflight, LLM client, smoke test, fakes, lab helpers, demo tools) |
 | `scenarios/` | One folder per backend, same contract in each |
-| `labs/` | Labs 0-6 and scenario labs, backend agnostic |
-| `scripts/` | `use-profile.sh`, `smoke_llm.sh`, `start.sh`, `stop.sh`, `cleanup.sh`, `cleanup-images.sh` |
+| `labs/` | Labs 0-3 ready (4-6 in ST-7), scenario labs later; backend agnostic. Index: [`labs/README.md`](labs/README.md) |
+| `scripts/` | `use-profile.sh`, `smoke_llm.sh`, `run-lab.sh`, `start.sh`, `stop.sh`, `cleanup.sh`, `cleanup-images.sh` |
 | `tests/` | `unit/`, `contract/`, `live/` (opt-in) |
 | `input/`, `output/` | Inputs are read recursively; results are written with `YYYYmmdd_HHMMSS_` names |
 | `Docs/` | Quickstart, Architecture, master plan |

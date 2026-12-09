@@ -59,6 +59,14 @@ flowchart LR
 | 35 | Smoke token budget | The smoke call allows 512 tokens and fails on an empty answer. With 32 tokens `granite4.2` (a reasoning model) returned empty content and the test wrongly passed. | live run on Ollama |
 | 36 | watsonx key name | `langchain-ibm` deprecates `WATSONX_APIKEY` in favor of `WATSONX_API_KEY`. Canonical name in templates; both accepted (`config.env_value`) and forwarded. watsonx is not OpenAI-compatible, so its provider supplies `smoke_chat()` using `ChatWatsonx`. | `langchain_ibm/chat_models.py` |
 | 37 | CLI precedence | `smoke_llm.sh` reads `.env` ahead of the process environment (`prefer_file`), because inside a container the environment still holds values from container creation. Library code keeps "real environment wins". | `config.load_settings` |
+| 38 | Feature flags and import order | `cuga.config` reads `advanced_features.*` (run receipt, tracker) when first imported; an environment variable set afterwards is silently ignored. `lab_support.feature_flags` sets the variable and the live setting (`settings.set`) and restores both. |
+| 39 | Approval pause and resume | A tool approval stops the run before the tool executes. Detect it with `agent.graph.aget_state(...).next`; resume with `agent.invoke(None, thread_id=, action_response=ActionResponse(action_id="tool_approval", ...))`. `confirmed=False` cancels and the tool never runs. Wrapped by `lab_support.pending_approval` / `respond_to_approval`. |
+| 40 | Policies are persisted and reloaded | CUGA writes policies to `.cuga/*.md` and a shared sqlite db and reloads them on the next start, so an earlier run's guard applies silently. Labs build agents with `ISOLATED_POLICIES` (`reset_policy_storage=True`, `filesystem_sync=False`, `auto_load_policies=False`). Found when a rerun answered with an old guard's text. |
+| 41 | Tracker call order | The SDK path creates no experiment folder alone. Working order: `ActivityTracker()` (singleton), `set_base_dir`, `generate_session_id` (without it the file is named `.json` and hidden), `start_experiment`, then `invoke`. `start_experiment` returns nothing; the folder is `<base>/<tracker.experiment_folder>`. |
+| 42 | `cuga viz` unavailable | `cuga viz` shells out to `cuga-viz`, which is not on PyPI. Lab 3 prints the trajectory steps as text (`lab_support.summarize_trajectory`) and saves them to `output/`. |
+| 43 | One event loop per process | CUGA caches its model client, bound to the loop it was created in. `asyncio.run` per call failed with "Event loop is closed" on the second agent (intermittent against a real model). `lab_support.run` keeps one loop. |
+| 44 | Demo tools | `demo_tools` is a tiny in-memory CRM (read tool, write tool). The write tool logs real changes in `UPDATES`, so labs and tests prove whether a guarded call ran instead of trusting the model's answer. |
+| 45 | Tool-call record key | `result.tool_calls` entries use `arguments` (not `args`) plus `result`, `duration_ms`, `succeeded`. |
 
 ## Consequences for the plan
 
@@ -66,4 +74,5 @@ flowchart LR
 - ST-3 (done): see ADR 20-25. The Podman VM DNS quirk (ADR 22) goes into `Docs/troubleshooting.md` in ST-9.
 - ST-4 (done): see ADR 26-30.
 - ST-5 (done): see ADR 31-37. Original note: `local` provider check does a real chat call (ADR 17); default URL uses port 9931 (ADR 16); Ollama is added as a documented local variant with `settings.ollama.toml` (ADR 9, 18).
+- ST-6 (done): see ADR 38-45.
 - ST-7: `fetch-cuga-sources.sh` clones tag `v0.4.6` (ADR 11); verify the `knowledge` extra for Lab 6 (ADR 10).

@@ -1,6 +1,6 @@
 # Quickstart
 
-Status: dev container (ST-3) and scenario switching (ST-5) ready. Labs arrive in ST-6 and later.
+Status: dev container (ST-3) and scenario switching (ST-5) ready. Labs 0-3 ready (ST-6); Labs 4-6 arrive in ST-7.
 
 ## Prerequisites
 - Podman (tested with 6.2.1 on macOS) or Docker, and VS Code with the Dev Containers extension. `uv` on the host is optional.
@@ -35,12 +35,24 @@ scripts/smoke_llm.sh             # variables -> reachability -> one real model c
 - `local` needs a model server on the host (Ollama on 11434, llama.cpp on 9931) and a `MODEL_NAME` it lists.
 - Run on the host, `host.containers.internal` does not resolve; use `localhost` there and the alias in the container.
 
-## Run
+## Run the labs
+```bash
+scripts/smoke_llm.sh        # must exit 0 first
+scripts/run-lab.sh 0        # hello harness (no CUGA)
+scripts/run-lab.sh 1        # hello agent
+scripts/run-lab.sh 2 --deny # policies; omit the flag to be asked, or use --approve
+scripts/run-lab.sh 3        # observability; report saved to output/
+```
+Each lab has a README with expected output and checkpoint questions; see [`labs/README.md`](../labs/README.md).
+Agent labs need a model with tool calling (verified: Ollama `granite4.2:latest`); the first agent start takes ~10 s.
+
+## Run the demo app
 - Start: `scripts/start.sh` (runs `APP_START_CMD` detached and prints the URL; default is the CUGA demo on port 7860).
 - Stop: `scripts/stop.sh`.
 
 ## Test
-- `bash .bob/skills/test-gate/scripts/run_tests.sh .` (live tests are opt-in with `-m live`).
+- `bash .bob/skills/test-gate/scripts/run_tests.sh .` (live tests are opt-in).
+- Offline lab tests need no model: `uv run pytest labs`. Against your backend: `uv run pytest -m live labs`.
 
 ## Troubleshooting (more in ST-9)
 - `uv sync` is very slow or fails with "Try again" on Podman: the VM resolver is slow on IPv6 lookups. Rebuild with the
