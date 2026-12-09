@@ -32,3 +32,6 @@ AGENTS.md
 
 # CUGA writes policy and knowledge state here when run from the project root; the labs avoid it
 .cuga/
+
+# CUGA web UI demo workspace (sample contacts, playbooks); runtime state, not project source
+cuga_workspace/

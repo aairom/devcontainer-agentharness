@@ -9,10 +9,23 @@ small files in ``sample/`` so it always runs. The vector store lives in a tempor
 and nothing is written to ``.cuga/``.
 
 The first run downloads a small embedding model (about 190 MB, cached afterwards); see the README.
+
+Retrieve first: before the model is asked anything, the harness itself searches the store (``retrieve_first``) and puts
+the best chunks into the prompt. The agent keeps the search tool, so it can look again and CUGA can still number the
+sources it cites.
+
+Scope of this lab, on purpose:
+- ephemeral: the store is a temporary folder that is deleted when the run ends; nothing persists;
+- no upload: documents come only from ``input/`` (recursively) or the bundled ``sample/`` files;
+- no quality metrics: checking that a citation supports its claim is a manual checkpoint (see the README);
+- fastembed only. CUGA can also embed with huggingface, openai, ollama, openrouter or litellm and can keep its store in
+  Postgres in production. None of that is activated or tested here. Those providers would send your text to another
+  service, which this lab avoids; the local store is already a SQLite vector file inside the temporary folder.
 """
 from __future__ import annotations
 
 import os
+import re
 import sys
 import tempfile
 from collections.abc import Iterator
@@ -29,6 +42,7 @@ SAMPLE_DIR = Path(__file__).with_name("sample")
 DOCUMENT_SUFFIXES = {".md", ".txt", ".pdf", ".docx", ".html"}
 QUESTION = "What is the daily meal allowance, and who has to approve a business class flight?"
 ENV_PREFIX = "DYNACONF_KNOWLEDGE__"
+RETRIEVE_LIMIT = 3  # chunks the harness puts in front of the model
 
 
 @contextmanager
@@ -96,18 +110,62 @@ async def ingest_documents(agent: Any, files: list[Path]) -> list[str]:
     return names
 
 
-async def answer_with_citations(agent: Any, question: str = QUESTION) -> Any:
-    """Ask one question; the result carries ``answer`` and ``sources``."""
-    return await agent.invoke(question, track_tool_calls=True)
+async def retrieve_first(agent: Any, question: str, limit: int = RETRIEVE_LIMIT) -> list[dict[str, Any]]:
+    """Harness-side retrieval: runs before the model sees the question. Each chunk has filename, section_path, score, text."""
+    return await agent.knowledge.search(question, scope="agent", limit=limit)
 
 
-def format_report(question: str, result: Any, origin: str, indexed: list[str]) -> str:
-    """Question, answer and the numbered source list as text."""
-    lines = [f"Documents ({origin}): {', '.join(indexed) or '(none)'}", f"Question: {question}", "", f"Answer: {result.answer}"]
+def context_block(chunks: list[dict[str, Any]]) -> str:
+    """The retrieved chunks as numbered prompt text. Empty string when nothing was found."""
+    if not chunks:
+        return ""
+    lines = ["Context retrieved from the documents (answer only from it and cite the bracket number, for example [1]):"]
+    for number, chunk in enumerate(chunks, 1):
+        where = chunk.get("section_path") or "-"
+        lines.append(f"[{number}] {chunk.get('filename', '?')} > {where}: {' '.join(str(chunk.get('text', '')).split())}")
+    return "\n".join(lines)
+
+
+def cited_numbers(answer: str, available: int) -> list[int]:
+    """Bracket numbers the answer uses that point at a retrieved chunk (``[1]``..``[available]``), in order, without repeats."""
+    seen: list[int] = []
+    for match in re.finditer(r"\[(\d+)\]", answer or ""):
+        number = int(match.group(1))
+        if 1 <= number <= available and number not in seen:
+            seen.append(number)
+    return seen
+
+
+async def answer_with_citations(agent: Any, question: str = QUESTION, chunks: list[dict[str, Any]] | None = None) -> Any:
+    """Ask one question, with the pre-retrieved context in the prompt; the result carries ``answer`` and ``sources``."""
+    context = context_block(chunks or [])
+    prompt = f"{question}\n\n{context}" if context else question
+    return await agent.invoke(prompt, track_tool_calls=True)
+
+
+def format_report(question: str, result: Any, origin: str, indexed: list[str], retrieved: list[dict[str, Any]] | None = None) -> str:
+    """Question, what the harness retrieved before the model ran, the answer and the numbered source list as text."""
+    lines = [f"Documents ({origin}): {', '.join(indexed) or '(none)'}", f"Question: {question}", ""]
+    if retrieved is not None:
+        lines.append("Retrieved before the model was asked:")
+        for number, chunk in enumerate(retrieved, 1):
+            lines.append(f"  ({number}) {chunk.get('filename', '?')} > {chunk.get('section_path') or '-'}  (score {chunk.get('score', 0):.2f})")
+        if not retrieved:
+            lines.append("  (nothing found)")
+        lines.append("")
+    lines.append(f"Answer: {result.answer}")
     if result.error:
         lines.append(f"Error: {result.error}")
     lines += ["", "Sources:"]
-    if not result.sources:
+    if not result.sources and retrieved:
+        # Pre-retrieved context has no CUGA cite ids, so map the [n] the model wrote back to the chunks it was given.
+        for number in cited_numbers(str(result.answer), len(retrieved)):
+            chunk = retrieved[number - 1]
+            lines.append(f"  [{number}] {chunk.get('filename', '?')} > {chunk.get('section_path') or '-'}  (score {chunk.get('score', 0):.2f})")
+            lines.append(f"      {' '.join(str(chunk.get('text', '')).split())[:90]}")
+        if not cited_numbers(str(result.answer), len(retrieved)):
+            lines.append("  (none - the answer did not cite a retrieved chunk)")
+    elif not result.sources:
         lines.append("  (none - the answer did not cite a document)")
     for source in result.sources:
         where = source.get("section_path") or "-"
@@ -125,10 +183,11 @@ async def run_lab(settings: Any, store_dir: str | Path, question: str = QUESTION
         agent = build_knowledge_agent(settings, sdk=sdk)
         try:
             indexed = await ingest_documents(agent, files)
-            result = await answer_with_citations(agent, question)
+            retrieved = await retrieve_first(agent, question)
+            result = await answer_with_citations(agent, question, retrieved)
         finally:
             await agent.aclose()
-    return format_report(question, result, origin, indexed)
+    return format_report(question, result, origin, indexed, retrieved)
 
 
 def main() -> None:

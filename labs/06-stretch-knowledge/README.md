@@ -20,17 +20,31 @@ To ask your own question, edit `QUESTION` in `lab.py`.
 ```mermaid
 flowchart LR
     D[input/ or sample/] -->|ingest: split, embed| V[(vector store<br/>temp folder)]
-    Q[question] --> A[agent]
-    A -->|knowledge_search_knowledge| V
-    V -->|top chunks + cite ids| A
+    Q[question] -->|1 retrieve first| V
+    V -->|top 3 chunks| P[prompt with context]
+    Q --> P
+    P --> A[agent]
+    A -.->|optional: knowledge_search_knowledge| V
     A --> R[answer with 1, 2 + sources]
 ```
+- **Retrieve first.** `retrieve_first` searches the store *before* the model is asked and `context_block` puts the three
+  best chunks in the prompt as `[1]`, `[2]`, `[3]`. Retrieval no longer depends on the model choosing to call a tool.
 - `CugaAgent(enable_knowledge=True, enable_citations=True)` adds one tool, `knowledge_search_knowledge`.
 - `agent.knowledge.ingest(...)` splits each file into chunks and stores one vector per chunk.
-- The model cites chunks with `[s1]`; CUGA turns that into numbered `[1]` and fills `result.sources`
-  (file, section, score, snippet).
+- When the model searches again itself, it cites chunks with `[s1]`; CUGA turns that into numbered `[1]` and fills
+  `result.sources` (file, section, score, snippet). When it answers from the pre-retrieved context, `result.sources` is
+  empty, so the report maps each `[n]` in the answer back to the chunk it was given (`cited_numbers`).
 - The store is a temporary folder, so each run starts clean and nothing is written to `.cuga/`.
   Knowledge is off by default in CUGA; the lab switches it on only for its own run.
+
+## Scope of this lab (on purpose)
+- **Ephemeral:** the store is a temporary folder deleted at the end of the run. No persistent knowledge base.
+- **No upload:** documents come only from `input/` (recursively) or `sample/`. The CUGA web UI's Knowledge Base tab is
+  not used, and agent-level knowledge there stays off.
+- **No quality metrics:** nothing scores retrieval. Checking that a citation supports its claim is the checkpoint below.
+- **fastembed only.** CUGA also supports huggingface, openai, ollama, openrouter and litellm embeddings and a Postgres
+  store. They are listed in the comments of `lab.py` and are neither active nor tested. They would send your text to
+  another service.
 
 ## Embedding model (read this)
 Retrieval needs an embedding model. CUGA uses `fastembed` and downloads a small model (about 190 MB) from Hugging
@@ -44,15 +58,20 @@ the one from your profile. The first ingest also takes 10-15 s because the docum
 Documents (labs/06-stretch-knowledge/sample/): expense_claims.md, travel_policy.md
 Question: What is the daily meal allowance, and who has to approve a business class flight?
 
+Retrieved before the model was asked:
+  (1) travel_policy.md > Travel policy › Meals and lodging  (score 0.65)
+  (2) travel_policy.md > Travel policy  (score 0.64)
+  (3) expense_claims.md > Expense claims  (score 0.61)
+
 Answer: The daily meal allowance is 60 euros [1]. Business class flights require written approval from a vice president [2].
 
 Sources:
-  [1] travel_policy.md > Travel policy › Meals and lodging  (score 0.64)
+  [1] travel_policy.md > Travel policy › Meals and lodging  (score 0.65)
       Travel policy Meals and lodging The daily meal allowance is 60 euros. Hotels are capped at
-  [2] travel_policy.md > Travel policy  (score 0.65)
+  [2] travel_policy.md > Travel policy  (score 0.64)
       Travel policy Employees may book economy flights for trips under 6 hours. Business class n
 ```
-(Real output of Ollama `granite4.2:latest`, about 50 s.) The lab builds the agent in `function_calling` mode; in the
+(Real output of Ollama `granite4.2:latest`, about 50 s, run after the retrieve-first change.) The lab builds the agent in `function_calling` mode; in the
 default mode this small model printed the tool call as its answer and nothing was searched.
 
 ## Beyond this lab (pointers, not exercises)

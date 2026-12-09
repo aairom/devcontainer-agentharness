@@ -74,12 +74,12 @@ svg .t{font-weight:600}
 <body>
 <main>
 <header><h1>Lab 6 (stretch) - Knowledge with citations</h1>
-<p class="muted">Knowledge from input/, with citations.</p>
+<p class="muted">Knowledge from input/, retrieved first, with citations.</p>
 <div class="pager"><a href="index.html">Index</a> <a href="lab-05-a2a.html">&larr; Agents over A2A</a> <a href="lab-a1-airgap-drill.html">A1 Air-gap drill &rarr;</a> <a href="../../labs/06-stretch-knowledge/README.md">README</a> <a href="../../labs/06-stretch-knowledge/lab.py">lab.py</a> <a href="../Architecture.md">Architecture.md</a> <a href="../deployment-amp-testing-flow.html">Deployment and testing flow</a></div></header>
 
-<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#s1">Module card</a></li><li><a href="#s2">Objective</a></li><li><a href="#s3">Run</a></li><li><a href="#s4">What happens</a></li><li><a href="#s5">Source code of the lab</a></li><li><a href="#s6">Embedding model (read this)</a></li><li><a href="#s7">Expected output</a></li><li><a href="#s8">Beyond this lab</a></li><li><a href="#s9">Checkpoint questions</a></li><li><a href="#s10">Common errors</a></li></ol></nav>
+<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#s1">Module card</a></li><li><a href="#s2">Objective</a></li><li><a href="#s3">Run</a></li><li><a href="#s4">What happens</a></li><li><a href="#s5">Source code of the lab</a></li><li><a href="#s6">Scope of this lab</a></li><li><a href="#s7">Embedding model (read this)</a></li><li><a href="#s8">Expected output</a></li><li><a href="#s9">Beyond this lab</a></li><li><a href="#s10">Checkpoint questions</a></li><li><a href="#s11">Common errors</a></li></ol></nav>
 <h2 id="s1">1. Module card</h2>
-<dl class="spec"><dt>Level / time</dt><dd>stretch, 20 min</dd><dt>Needs</dt><dd>Lab 1 done; the first run needs internet access once.</dd><dt>Purpose</dt><dd>Let the agent answer from your own documents and show which file and section each claim came from.</dd><dt>Inputs</dt><dd><ul><li>Lab 1 done; internet access once for the embedding model (about 190 MB, <code>intfloat/multilingual-e5-small</code>)</li><li>Documents anywhere under <code>input/</code> (read recursively), else the two files in <code>sample/</code></li></ul></dd><dt>Outputs</dt><dd><ul><li>Answer with numbered citations and a source list (file, section, score, snippet)</li><li><code>output/YYYYmmdd_HHMMSS_lab6_answer.txt</code></li></ul></dd><dt>Dependencies</dt><dd><ul><li>CUGA knowledge engine and <code>fastembed</code></li><li><code>execution_mode="function_calling"</code> (granite printed the tool call as text otherwise)</li><li>Cache <code>~/.cache/cuga/fastembed</code>, lost on a container rebuild</li></ul></dd><dt>Success criteria</dt><dd><ul><li>The sources list is not empty</li><li>Each cited snippet supports the claim it is attached to</li></ul></dd><dt>Evidence level</dt><dd>verified live: Ollama granite4.2:latest, scripts/live-matrix.sh --all (7 passed in 183 s; log output/20261209_154847_live_matrix_local.txt, git-ignored) (about 50 s; two runs cited both sample files); 5 offline tests; 5 offline tests</dd><dt>Integration points</dt><dd><ul><li>Lab A1 lists this embedding model in its preload checklist</li><li><code>input/</code> and <code>output/</code> rules: see <a href="../Architecture.md">Architecture.md</a></li></ul></dd></dl>
+<dl class="spec"><dt>Level / time</dt><dd>stretch, 20 min</dd><dt>Needs</dt><dd>Lab 1 done; the first run needs internet access once.</dd><dt>Purpose</dt><dd>Let the agent answer from your own documents and show which file and section each claim came from.</dd><dt>Inputs</dt><dd><ul><li>Lab 1 done; internet access once for the embedding model (about 190 MB, <code>intfloat/multilingual-e5-small</code>)</li><li>Documents anywhere under <code>input/</code> (read recursively), else the two files in <code>sample/</code></li></ul></dd><dt>Outputs</dt><dd><ul><li>The chunks the harness retrieved before the model ran</li><li>Answer with numbered citations and a source list (file, section, score, snippet)</li><li><code>output/YYYYmmdd_HHMMSS_lab6_answer.txt</code></li></ul></dd><dt>Dependencies</dt><dd><ul><li>CUGA knowledge engine and <code>fastembed</code></li><li><code>execution_mode="function_calling"</code> (granite printed the tool call as text otherwise)</li><li>Cache <code>~/.cache/cuga/fastembed</code>, lost on a container rebuild</li></ul></dd><dt>Success criteria</dt><dd><ul><li><code>Retrieved before the model was asked</code> lists chunks with scores</li><li>The sources list is not empty</li><li>Each cited snippet supports the claim it is attached to (checked by you, not by the lab)</li></ul></dd><dt>Evidence level</dt><dd>verified live on Ollama granite4.2:latest after the retrieve-first change (one run, answer cited [1] and [2]); earlier runs on the tool-call-only version cited both sources (about 50 s); 10 offline tests; 10 offline tests</dd><dt>Integration points</dt><dd><ul><li>Lab A1 lists this embedding model in its preload checklist</li><li><code>input/</code> and <code>output/</code> rules: see <a href="../Architecture.md">Architecture.md</a></li></ul></dd></dl>
 <h2 id="s2">2. Objective</h2>
 <p>Let the agent answer from your own documents and show which file and section each claim came from.</p>
 <h2 id="s3">3. Run</h2>
@@ -87,10 +87,10 @@ svg .t{font-weight:600}
 <p>Put your own documents (<code>.md</code>, <code>.txt</code>, <code>.pdf</code>, <code>.docx</code>, <code>.html</code>) anywhere under <code>input/</code>; the lab reads it <b>recursively</b>. When <code>input/</code> has no usable file, the lab indexes the two sample files in <code>labs/06-stretch-knowledge/sample/</code> (travel policy and expense claims), so it always runs. The answer is saved to <code>output/</code> as <code>YYYYmmdd_HHMMSS_lab6_answer.txt</code>.</p>
 <p>To ask your own question, edit <code>QUESTION</code> in <code>lab.py</code>.</p>
 <h2 id="s4">4. What happens</h2>
-<figure><svg class="diagram" viewBox="0 0 920 300" role="img" aria-labelledby="d-lab6-t d-lab6-d"><title id="d-lab6-t">Lab 6 knowledge with citations</title><desc id="d-lab6-d">Documents from input or sample are ingested: split and embedded into a temporary vector store. The question goes to the agent, which calls knowledge_search_knowledge. The store returns top chunks with cite ids and the agent writes an answer with numbered citations. A first run downloads the embedding model.</desc><defs><marker id="arr7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#57606a"></path></marker></defs><rect class="box" x="20" y="30" width="170" height="56" rx="3"/><text x="105" y="55" text-anchor="middle" class="t">input/ or sample/</text><text x="105" y="69" text-anchor="middle">md txt pdf docx html</text><rect class="acc" x="250" y="30" width="150" height="56" rx="3"/><text x="325" y="55" text-anchor="middle" class="t">ingest</text><text x="325" y="69" text-anchor="middle">split + embed</text><rect class="sec" x="470" y="30" width="170" height="56" rx="3"/><text x="555" y="55" text-anchor="middle" class="t">vector store</text><text x="555" y="69" text-anchor="middle">temporary folder</text><rect class="bad" x="230" y="150" width="190" height="56" rx="3"/><text x="325" y="175" text-anchor="middle" class="t">embedding model</text><text x="325" y="189" text-anchor="middle">fastembed, ~190 MB</text><rect class="box" x="20" y="203" width="150" height="44" rx="3"/><text x="95" y="222" text-anchor="middle">question</text><text x="95" y="236" text-anchor="middle">QUESTION</text><rect class="acc" x="470" y="190" width="200" height="70" rx="3"/><text x="570" y="215" text-anchor="middle" class="t">agent</text><text x="570" y="229" text-anchor="middle">enable_knowledge</text><text x="570" y="243" text-anchor="middle">enable_citations</text><rect class="box" x="730" y="220" width="170" height="45" rx="3"/><text x="815" y="239.5" text-anchor="middle" class="t">answer [1] [2]</text><text x="815" y="253.5" text-anchor="middle">result.sources</text><path class="ln" marker-end="url(#arr7)" d="M190 58 L250 58"/><path class="ln" marker-end="url(#arr7)" d="M400 58 L470 58"/><path class="dash" marker-end="url(#arr7)" d="M294.98 150 L295 86"/><text class="m" x="303" y="135" text-anchor="end">first run only</text><path class="ln" marker-end="url(#arr7)" d="M170 225 L470 225"/><path class="ln" marker-end="url(#arr7)" d="M521 190 L521 86"/><text class="m" x="515" y="135" text-anchor="end">knowledge_search_knowledge</text><path class="ln" marker-end="url(#arr7)" d="M640 58 L700 58 L700 207.5 L670 207.5"/><text class="m" x="706" y="130" text-anchor="start">top chunks + cite ids</text><path class="ln" marker-end="url(#arr7)" d="M670 242.5 L730 242.5"/></svg><figcaption>Lab 6: the model cites [s1]; CUGA turns that into numbered sources with file, section and score.</figcaption></figure><ul><li><code>CugaAgent(enable_knowledge=True, enable_citations=True)</code> adds one tool, <code>knowledge_search_knowledge</code>.</li><li><code>agent.knowledge.ingest(...)</code> splits each file into chunks and stores one vector per chunk.</li><li>The model cites chunks with <code>[s1]</code>; CUGA turns that into numbered <code>[1]</code> and fills <code>result.sources</code> (file, section, score, snippet).</li><li>The store is a temporary folder, so each run starts clean and nothing is written to <code>.cuga/</code>. Knowledge is off by default in CUGA; the lab switches it on only for its own run.</li></ul>
+<figure><svg class="diagram" viewBox="0 0 920 340" role="img" aria-labelledby="d-lab6-t d-lab6-d"><title id="d-lab6-t">Lab 6 retrieve first, then answer with citations</title><desc id="d-lab6-d">Documents from input or sample are ingested: split and embedded with fastembed into a temporary vector store. The question first goes to retrieve_first, which searches the store. The top three chunks and the question are built into one prompt for the agent. The agent may call knowledge_search_knowledge again. The answer cites numbered chunks and the report maps each number back to its chunk. A first run downloads the embedding model.</desc><defs><marker id="arr7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#57606a"></path></marker></defs><rect class="box" x="20" y="30" width="170" height="56" rx="3"/><text x="105" y="55" text-anchor="middle" class="t">input/ or sample/</text><text x="105" y="69" text-anchor="middle">md txt pdf docx html</text><rect class="acc" x="250" y="30" width="150" height="56" rx="3"/><text x="325" y="55" text-anchor="middle" class="t">ingest</text><text x="325" y="69" text-anchor="middle">split + embed</text><rect class="sec" x="470" y="30" width="170" height="56" rx="3"/><text x="555" y="55" text-anchor="middle" class="t">vector store</text><text x="555" y="69" text-anchor="middle">temporary folder</text><rect class="bad" x="20" y="130" width="190" height="56" rx="3"/><text x="115" y="155" text-anchor="middle" class="t">embedding model</text><text x="115" y="169" text-anchor="middle">fastembed, ~190 MB</text><rect class="box" x="20" y="240" width="150" height="44" rx="3"/><text x="95" y="259" text-anchor="middle">question</text><text x="95" y="273" text-anchor="middle">QUESTION</text><rect class="acc" x="250" y="240" width="170" height="44" rx="3"/><text x="335" y="259" text-anchor="middle" class="t">retrieve_first</text><text x="335" y="273" text-anchor="middle">top 3 chunks</text><rect class="box" x="490" y="240" width="150" height="44" rx="3"/><text x="565" y="259" text-anchor="middle" class="t">prompt</text><text x="565" y="273" text-anchor="middle">question + context</text><rect class="acc" x="710" y="240" width="190" height="44" rx="3"/><text x="805" y="259" text-anchor="middle" class="t">agent</text><text x="805" y="273" text-anchor="middle">function_calling</text><rect class="sec" x="710" y="140" width="190" height="56" rx="3"/><text x="805" y="165" text-anchor="middle" class="t">answer [1] [2]</text><text x="805" y="179" text-anchor="middle">[n] mapped to chunks</text><path class="ln" marker-end="url(#arr7)" d="M190 58 L250 58"/><path class="ln" marker-end="url(#arr7)" d="M400 58 L470 58"/><path class="dash" marker-end="url(#arr7)" d="M210 158 L295 158 L295 86"/><text class="m" x="303" y="130" text-anchor="start">first run only</text><path class="ln" marker-end="url(#arr7)" d="M170 262 L250 262"/><path class="ln" marker-end="url(#arr7)" d="M335 240 L335 200 L555 200 L555 86"/><text class="m" x="560" y="150" text-anchor="start">search</text><path class="ln" marker-end="url(#arr7)" d="M420 262 L490 262"/><text class="m" x="455" y="256" text-anchor="middle">chunks</text><path class="ln" marker-end="url(#arr7)" d="M640 262 L710 262"/><path class="ln" marker-end="url(#arr7)" d="M805 240 L805 196"/><path class="dash" marker-end="url(#arr7)" d="M805 284 L805 320 L680 320 L680 58 L640 58"/><text class="m" x="676" y="312" text-anchor="end">optional: knowledge_search_knowledge</text></svg><figcaption>Lab 6: the harness retrieves before the model is asked. The dashed path is the tool the agent can still call.</figcaption></figure><ul><li><b>Retrieve first.</b> <code>retrieve_first</code> searches the store *before* the model is asked and <code>context_block</code> puts the three best chunks in the prompt as <code>[1]</code>, <code>[2]</code>, <code>[3]</code>. Retrieval no longer depends on the model choosing to call a tool.</li><li><code>CugaAgent(enable_knowledge=True, enable_citations=True)</code> adds one tool, <code>knowledge_search_knowledge</code>.</li><li><code>agent.knowledge.ingest(...)</code> splits each file into chunks and stores one vector per chunk.</li><li>When the model searches again itself, it cites chunks with <code>[s1]</code>; CUGA turns that into numbered <code>[1]</code> and fills <code>result.sources</code> (file, section, score, snippet). When it answers from the pre-retrieved context, <code>result.sources</code> is empty, so the report maps each <code>[n]</code> in the answer back to the chunk it was given (<code>cited_numbers</code>).</li><li>The store is a temporary folder, so each run starts clean and nothing is written to <code>.cuga/</code>. Knowledge is off by default in CUGA; the lab switches it on only for its own run.</li></ul>
 <h2 id="s5">5. Source code of the lab</h2>
 <p>The excerpts are copied by line range from <a href="../../labs/06-stretch-knowledge/lab.py">lab.py</a>.</p><p>Switching the knowledge engine on for one run and restoring it afterwards.</p>
-<p class="src">labs/06-stretch-knowledge/lab.py, lines 34-65 (verbatim)</p>
+<p class="src">labs/06-stretch-knowledge/lab.py, lines 48-79 (verbatim)</p>
 <pre><code>@contextmanager
 def knowledge_settings(persist_dir: str | Path) -&gt; Iterator[None]:
     """Switch the knowledge engine on and point its store at ``persist_dir`` (restored afterwards).
@@ -122,15 +122,15 @@ def knowledge_settings(persist_dir: str | Path) -&gt; Iterator[None]:
             from cuga.config import settings
 
             for name, previous in old_live.items():
-                settings.set(f"knowledge.{name}", previous)</code></pre><p>Where documents come from.</p>
-<p class="src">labs/06-stretch-knowledge/lab.py, lines 68-73 (verbatim)</p>
+                settings.set(f"knowledge.{name}", previous)</code></pre><p>Where documents come from: <code>input/</code> first, then <code>sample/</code>.</p>
+<p class="src">labs/06-stretch-knowledge/lab.py, lines 82-87 (verbatim)</p>
 <pre><code>def collect_documents(input_dir: str | Path | None = None, sample_dir: str | Path = SAMPLE_DIR) -&gt; tuple[list[Path], str]:
     """Documents to index and where they came from: ``input/`` if it has any, else the bundled samples."""
     found = iter_input_files(input_dir, DOCUMENT_SUFFIXES)
     if found:
         return found, "input/"
     return iter_input_files(sample_dir, DOCUMENT_SUFFIXES), "labs/06-stretch-knowledge/sample/"</code></pre><p>The agent and the ingest.</p>
-<p class="src">labs/06-stretch-knowledge/lab.py, lines 76-96 (verbatim)</p>
+<p class="src">labs/06-stretch-knowledge/lab.py, lines 90-110 (verbatim)</p>
 <pre><code>def build_knowledge_agent(settings: Any, sdk: Any | None = None) -&gt; Any:
     """An agent whose only tool is the knowledge search, with numbered citations switched on.
 
@@ -151,15 +151,63 @@ async def ingest_documents(agent: Any, files: list[Path]) -&gt; list[str]:
         if report.get("failed_files"):
             raise RuntimeError(f"could not index {path.name}: {report}")
         names.append(path.name)
-    return names</code></pre><p>The report: answer, then numbered sources.</p>
-<p class="src">labs/06-stretch-knowledge/lab.py, lines 104-117 (verbatim)</p>
-<pre><code>def format_report(question: str, result: Any, origin: str, indexed: list[str]) -&gt; str:
-    """Question, answer and the numbered source list as text."""
-    lines = [f"Documents ({origin}): {', '.join(indexed) or '(none)'}", f"Question: {question}", "", f"Answer: {result.answer}"]
+    return names</code></pre><p>Retrieve first: the harness searches, builds the context block, maps <code>[n]</code> back to chunks, then asks the model.</p>
+<p class="src">labs/06-stretch-knowledge/lab.py, lines 113-143 (verbatim)</p>
+<pre><code>async def retrieve_first(agent: Any, question: str, limit: int = RETRIEVE_LIMIT) -&gt; list[dict[str, Any]]:
+    """Harness-side retrieval: runs before the model sees the question. Each chunk has filename, section_path, score, text."""
+    return await agent.knowledge.search(question, scope="agent", limit=limit)
+
+
+def context_block(chunks: list[dict[str, Any]]) -&gt; str:
+    """The retrieved chunks as numbered prompt text. Empty string when nothing was found."""
+    if not chunks:
+        return ""
+    lines = ["Context retrieved from the documents (answer only from it and cite the bracket number, for example [1]):"]
+    for number, chunk in enumerate(chunks, 1):
+        where = chunk.get("section_path") or "-"
+        lines.append(f"[{number}] {chunk.get('filename', '?')} &gt; {where}: {' '.join(str(chunk.get('text', '')).split())}")
+    return "\n".join(lines)
+
+
+def cited_numbers(answer: str, available: int) -&gt; list[int]:
+    """Bracket numbers the answer uses that point at a retrieved chunk (``[1]``..``[available]``), in order, without repeats."""
+    seen: list[int] = []
+    for match in re.finditer(r"\[(\d+)\]", answer or ""):
+        number = int(match.group(1))
+        if 1 &lt;= number &lt;= available and number not in seen:
+            seen.append(number)
+    return seen
+
+
+async def answer_with_citations(agent: Any, question: str = QUESTION, chunks: list[dict[str, Any]] | None = None) -&gt; Any:
+    """Ask one question, with the pre-retrieved context in the prompt; the result carries ``answer`` and ``sources``."""
+    context = context_block(chunks or [])
+    prompt = f"{question}\n\n{context}" if context else question
+    return await agent.invoke(prompt, track_tool_calls=True)</code></pre><p>The report: retrieved chunks, answer, then numbered sources.</p>
+<p class="src">labs/06-stretch-knowledge/lab.py, lines 146-175 (verbatim)</p>
+<pre><code>def format_report(question: str, result: Any, origin: str, indexed: list[str], retrieved: list[dict[str, Any]] | None = None) -&gt; str:
+    """Question, what the harness retrieved before the model ran, the answer and the numbered source list as text."""
+    lines = [f"Documents ({origin}): {', '.join(indexed) or '(none)'}", f"Question: {question}", ""]
+    if retrieved is not None:
+        lines.append("Retrieved before the model was asked:")
+        for number, chunk in enumerate(retrieved, 1):
+            lines.append(f"  ({number}) {chunk.get('filename', '?')} &gt; {chunk.get('section_path') or '-'}  (score {chunk.get('score', 0):.2f})")
+        if not retrieved:
+            lines.append("  (nothing found)")
+        lines.append("")
+    lines.append(f"Answer: {result.answer}")
     if result.error:
         lines.append(f"Error: {result.error}")
     lines += ["", "Sources:"]
-    if not result.sources:
+    if not result.sources and retrieved:
+        # Pre-retrieved context has no CUGA cite ids, so map the [n] the model wrote back to the chunks it was given.
+        for number in cited_numbers(str(result.answer), len(retrieved)):
+            chunk = retrieved[number - 1]
+            lines.append(f"  [{number}] {chunk.get('filename', '?')} &gt; {chunk.get('section_path') or '-'}  (score {chunk.get('score', 0):.2f})")
+            lines.append(f"      {' '.join(str(chunk.get('text', '')).split())[:90]}")
+        if not cited_numbers(str(result.answer), len(retrieved)):
+            lines.append("  (none - the answer did not cite a retrieved chunk)")
+    elif not result.sources:
         lines.append("  (none - the answer did not cite a document)")
     for source in result.sources:
         where = source.get("section_path") or "-"
@@ -167,7 +215,7 @@ async def ingest_documents(agent: Any, files: list[Path]) -&gt; list[str]:
         lines.append(f"  [{source['n']}] {source['filename']} &gt; {where}  (score {source.get('score', 0):.2f})")
         lines.append(f"      {snippet}")
     return "\n".join(lines)</code></pre><p>One run from ingest to report.</p>
-<p class="src">labs/06-stretch-knowledge/lab.py, lines 120-131 (verbatim)</p>
+<p class="src">labs/06-stretch-knowledge/lab.py, lines 178-190 (verbatim)</p>
 <pre><code>async def run_lab(settings: Any, store_dir: str | Path, question: str = QUESTION, input_dir: str | Path | None = None,
                   sdk: Any | None = None) -&gt; str:
     """Index the documents into a fresh store, ask the question, return the text report."""
@@ -176,29 +224,37 @@ async def ingest_documents(agent: Any, files: list[Path]) -&gt; list[str]:
         agent = build_knowledge_agent(settings, sdk=sdk)
         try:
             indexed = await ingest_documents(agent, files)
-            result = await answer_with_citations(agent, question)
+            retrieved = await retrieve_first(agent, question)
+            result = await answer_with_citations(agent, question, retrieved)
         finally:
             await agent.aclose()
-    return format_report(question, result, origin, indexed)</code></pre>
-<h2 id="s6">6. Embedding model (read this)</h2>
+    return format_report(question, result, origin, indexed, retrieved)</code></pre>
+<h2 id="s6">6. Scope of this lab</h2>
+<ul><li><b>Ephemeral:</b> the store is a temporary folder deleted at the end of the run. No persistent knowledge base.</li><li><b>No upload:</b> documents come only from <code>input/</code> (recursively) or <code>sample/</code>. The CUGA web UI's Knowledge Base tab is not used, and agent-level knowledge there stays off.</li><li><b>No quality metrics:</b> nothing scores retrieval. Checking that a citation supports its claim is the checkpoint below.</li><li><b>fastembed only.</b> CUGA also supports huggingface, openai, ollama, openrouter and litellm embeddings and a Postgres store. They are listed in the comments of <code>lab.py</code> and are neither active nor tested. They would send your text to another service.</li></ul>
+<h2 id="s7">7. Embedding model (read this)</h2>
 <p>Retrieval needs an embedding model. CUGA uses <code>fastembed</code> and downloads a small model (about 190 MB) from Hugging Face on the first ingest (<code>intfloat/multilingual-e5-small</code>), then caches it in <code>~/.cache/cuga/fastembed</code>. Inside the dev container that folder is not kept across rebuilds, so a rebuilt container downloads it again. So the <b>first run needs internet access</b>; after that it works offline. Only the embedder is downloaded: your documents and questions stay on this machine, and the chat model is still the one from your profile. The first ingest also takes 10-15 s because the document parser starts up.</p>
-<h2 id="s7">7. Expected output</h2>
+<h2 id="s8">8. Expected output</h2>
 <pre><code>Documents (labs/06-stretch-knowledge/sample/): expense_claims.md, travel_policy.md
 Question: What is the daily meal allowance, and who has to approve a business class flight?
+
+Retrieved before the model was asked:
+  (1) travel_policy.md &gt; Travel policy › Meals and lodging  (score 0.65)
+  (2) travel_policy.md &gt; Travel policy  (score 0.64)
+  (3) expense_claims.md &gt; Expense claims  (score 0.61)
 
 Answer: The daily meal allowance is 60 euros [1]. Business class flights require written approval from a vice president [2].
 
 Sources:
-  [1] travel_policy.md &gt; Travel policy › Meals and lodging  (score 0.64)
+  [1] travel_policy.md &gt; Travel policy › Meals and lodging  (score 0.65)
       Travel policy Meals and lodging The daily meal allowance is 60 euros. Hotels are capped at
-  [2] travel_policy.md &gt; Travel policy  (score 0.65)
+  [2] travel_policy.md &gt; Travel policy  (score 0.64)
       Travel policy Employees may book economy flights for trips under 6 hours. Business class n</code></pre>
-<p>(Real output of Ollama <code>granite4.2:latest</code>, about 50 s.) The lab builds the agent in <code>function_calling</code> mode; in the default mode this small model printed the tool call as its answer and nothing was searched.</p>
-<h2 id="s8">8. Beyond this lab</h2>
+<p>(Real output of Ollama <code>granite4.2:latest</code>, about 50 s, run after the retrieve-first change.) The lab builds the agent in <code>function_calling</code> mode; in the default mode this small model printed the tool call as its answer and nothing was searched.</p>
+<h2 id="s9">9. Beyond this lab</h2>
 <ul><li><b>Events service:</b> CUGA ships a separate events service (<code>CUGA_EVENTS_ENABLED</code>, used by the consumer in Lab 5) that can trigger runs on a schedule, for example a recurring report over these documents.</li><li><b>Evolve memory:</b> CUGA can keep what it learned across runs (the <code>cuga[evolve]</code> family of features). It is not part of the baseline and is not tested here.</li></ul>
-<h2 id="s9">9. Checkpoint questions</h2>
+<h2 id="s10">10. Checkpoint questions</h2>
 <ol><li>Which sentence of the answer is *not* supported by a source, if any? How would you find out?</li><li>What happens to the answer if you delete <code>travel_policy.md</code> from the store? Try a question it alone could answer.</li><li>Why does a citation make a wrong answer easier to catch than a plain answer?</li></ol>
-<h2 id="s10">10. Common errors</h2>
+<h2 id="s11">11. Common errors</h2>
 <table><tr><th>Message</th><th>Cause and fix</th></tr><tr><td>Hangs on "Indexing documents"</td><td>First run downloading the embedding model; wait, or check your network.</td></tr><tr><td><code>could not index &lt;file&gt;</code></td><td>Unsupported or unreadable file. Remove it from <code>input/</code> or convert it to <code>.md</code>.</td></tr><tr><td><code>(none - the answer did not cite a document)</code></td><td>The model did not call the search tool. Use a model with reliable tool calling.</td></tr><tr><td>Answer cites <code>[1]</code> but says something the file does not</td><td>Small models paraphrase loosely; compare the snippet with the claim.</td></tr></table>
 <footer>Made with IBM Bob</footer>
 </main>

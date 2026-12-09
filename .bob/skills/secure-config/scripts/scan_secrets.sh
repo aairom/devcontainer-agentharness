@@ -14,6 +14,7 @@ EXCL=(--exclude-dir=.git --exclude-dir=node_modules --exclude-dir=.venv
       --exclude-dir=__pycache__ --exclude-dir=input --exclude-dir=output
       --exclude-dir=.bob --exclude-dir=.claude --exclude-dir=.run
       --exclude-dir='_*'
+      --exclude-dir=cuga_workspace
       --exclude=.env.example --exclude=*.lock --exclude=package-lock.json)
 
 FOUND=0

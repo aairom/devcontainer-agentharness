@@ -85,6 +85,7 @@ flowchart LR
 | 61 | Run receipt for cost comparison | `RunReceipt` has tokens (in, out, total, cached, reasoning), `llm_calls`, `tool_call_count` and times, never money. B1 swaps the model with `dataclasses.replace(settings, model_name=...)` (`Settings` is frozen) and applies the user's own rates. Local check: granite4.2 1511 tokens / 12.2 s vs llama3.2 832 tokens / 2.5 s on one run each; one run is an anecdote. | B1 dry run |
 | 62 | Audit trail from facts | C1 builds its trail from `policy_decisions`, the human's answer and `demo_tools.UPDATES`, not from model text. Langfuse tracing is enabled only by `.env` variables (`LANGFUSE_*`, `DYNACONF_ADVANCED_FEATURES__LANGFUSE_TRACING`); the lab reports variable names, never values, and does not verify delivery. | C1 dry run |
 | 63 | Live matrix and its limits | `scripts/live-matrix.sh` runs `pytest -m live` for the active profile (core labs 0-3 plus its scenario lab, `--all` adds Labs 4 and 6) and logs to `output/<timestamp>_live_matrix_<profile>.txt`. Run for real: profile `local`, 7 of 7 passed in 183 s. **Hosted and watsonx have never been run**; B1 and C1 were exercised only as `--any-profile` dry runs on Ollama. | ST-8 |
+| 64 | Lab 6 retrieves first | `lab.py` `retrieve_first` calls `agent.knowledge.search(question, scope="agent", limit=3)` before the model runs and `context_block` puts the chunks in the prompt as `[1]`..`[3]`, so retrieval no longer depends on the model choosing to call `knowledge_search_knowledge` (the agent keeps that tool). Pre-retrieved context has no CUGA cite ids, so `result.sources` is empty; `cited_numbers` maps each `[n]` in the answer back to its chunk. Ephemeral store, documents only from `input/` or `sample/`, fastembed only; other embedding providers and Postgres are named in the docstring but not activated. No retrieval metrics: the citation check stays a manual checkpoint. Verified live once on Ollama `granite4.2:latest` (answer cited [1] and [2]); 10 offline tests. The CUGA web UI's Knowledge Base stays off. |
 
 ## Consequences for the plan
 
@@ -95,4 +96,5 @@ flowchart LR
 - ST-6 (done): see ADR 38-45.
 - ST-7 (done): see ADR 46-57. `fetch-cuga-sources.sh` was **not** needed: the labs use the installed package and own YAML files (ADR 53); a manual clone in `_sources/` is only a reference. The `knowledge` extra works (ADR 55).
 - ST-8 (done): see ADR 58-63. Hosted and watsonx remain unverified live.
+- Lab 6 follow-up (done): see ADR 64 (retrieve first).
 - ST-9 (done): `Docs/troubleshooting.md`, `Docs/instructor-notes.md`, per-scenario quickstart, final audit. No new ADRs.

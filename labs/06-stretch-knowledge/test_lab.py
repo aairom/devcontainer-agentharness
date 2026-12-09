@@ -57,6 +57,48 @@ def test_format_report_lists_sources_and_errors():
     assert "(none - the answer did not cite a document)" in none and "Error: boom" in none
 
 
+def test_context_block_numbers_the_chunks_and_is_empty_without_chunks():
+    assert lab.context_block([]) == ""
+    chunk = {"filename": "a.md", "section_path": "Travel", "text": "meal   is 60", "score": 0.7}
+    block = lab.context_block([chunk, {"filename": "b.md", "text": "x"}])
+    assert "[1] a.md > Travel: meal is 60" in block
+    assert "[2] b.md > -: x" in block
+
+
+def test_format_report_shows_what_was_retrieved_before_the_model():
+    result = SimpleNamespace(answer="60 [1]", sources=[], error=None)
+    chunk = {"filename": "a.md", "section_path": "Travel", "score": 0.7}
+    out = lab.format_report("Q?", result, "input/", ["a.md"], [chunk])
+    assert "Retrieved before the model was asked:" in out and "(1) a.md > Travel  (score 0.70)" in out
+    assert "(nothing found)" in lab.format_report("Q?", result, "input/", [], [])
+    assert "Retrieved before" not in lab.format_report("Q?", result, "input/", [])
+
+
+def test_cited_numbers_keep_only_real_chunks_once_in_order():
+    assert lab.cited_numbers("60 [2] and 5 [1], again [2], bogus [9] [0]", 3) == [2, 1]
+    assert lab.cited_numbers("", 3) == [] and lab.cited_numbers(None, 3) == []
+
+
+def test_sources_fall_back_to_the_retrieved_chunks_the_answer_cites():
+    chunks = [{"filename": "a.md", "section_path": "S", "score": 0.7, "text": "meal is 60"}]
+    out = lab.format_report("Q?", SimpleNamespace(answer="60 [1]", sources=[], error=None), "input/", ["a.md"], chunks)
+    assert "[1] a.md > S  (score 0.70)" in out and "meal is 60" in out
+    none = lab.format_report("Q?", SimpleNamespace(answer="60", sources=[], error=None), "input/", ["a.md"], chunks)
+    assert "did not cite a retrieved chunk" in none
+
+
+def test_the_harness_retrieves_before_the_model_and_puts_the_context_in_the_prompt():
+    script = [text("The daily meal allowance is 60 euros [s1].")]
+    with FakeLLM(script) as fake, tempfile.TemporaryDirectory() as store:
+        report = run(lab.run_lab(_settings(fake), store, "What is the daily meal allowance?", input_dir=Path(store) / "none"),
+                     timeout=600)
+        first_prompt = str(fake.requests[0]["messages"])
+    assert "Retrieved before the model was asked:" in report
+    assert "travel_policy.md" in report.split("Answer:")[0]  # retrieval happened and is reported before the answer
+    assert "Context retrieved from the documents" in first_prompt and "60 euros" in first_prompt
+    assert len(fake.requests) == 1  # the model was not needed to trigger the search
+
+
 def test_agent_searches_the_knowledge_and_cites_the_source():
     script = [
         tool_call("knowledge_search_knowledge", query="meal allowance", scope="agent"),

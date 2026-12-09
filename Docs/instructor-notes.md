@@ -56,7 +56,7 @@ longer (the Lab 4 live run took about 80 s, Lab 5 about 68 s, Lab 6 about 50 s o
 | 3 | What can you learn from a trajectory that the final answer hides? | Which steps ran, how many model calls, what each tool returned, where time went |
 | 4 | What proves a specialist did the work? | Its tool's real effect (`UPDATES`), not the supervisor's wording |
 | 5 | What does one harness need to know about another over A2A? | The agent card URL, the protocol, and the token header (`X-Gateway-Token`) |
-| 6 | How does a citation help catch a wrong answer? | The learner can open the cited file and section and compare |
+| 6 | How does a citation help catch a wrong answer? | The learner can open the cited file and section and compare. The report lists the chunks the harness retrieved before the model ran, so also ask whether the cited chunk is the one that supports the claim; nothing scores that automatically |
 | A1 | Which preload items would you miss testing only on a machine that was online before? | The policy-matching model and Lab 6's embedding model are cached from earlier runs, so the failure only shows on a clean machine |
 | B1 | Where do the tokens go? | Prompt and tool description are re-sent on every model call; fewer calls or a shorter prompt help without changing the model |
 | C1 | Which line proves a denied write did not happen? | `data really changed: nothing`, taken from the tool's own log rather than the model's answer |
