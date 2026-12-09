@@ -1,0 +1,14 @@
+# Consumer CUGA: owns no tools and delegates every request to the provider over A2A.
+# __PROVIDER_PORT__ is replaced by scripts/a2a.sh when it renders this file into .run/a2a/.
+supervisor:
+  description: "Consumer CUGA - owns no tools, delegates to the provider over A2A."
+  special_instructions: |
+    You have no local tools. For every request, delegate to the `provider` agent and return its answer.
+agents:
+  - name: provider
+    description: "Remote CUGA that can look up the annual revenue of customer accounts."
+    a2a_protocol:
+      enabled: true
+      transport: http
+      endpoint: "http://127.0.0.1:__PROVIDER_PORT__"
+      timeout: 300

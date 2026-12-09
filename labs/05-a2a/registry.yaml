@@ -1,0 +1,3 @@
+# Empty tool catalogue for the registry on :8001. The wheel ships no mcp_servers.yaml, and the upstream default
+# points at a cloud service; this lab's specialist uses in-process tools, so the registry only needs to be up.
+services: []

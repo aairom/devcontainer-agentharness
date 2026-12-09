@@ -1,0 +1,10 @@
+# Provider CUGA: fronts one specialist over A2A. The specialist is plain Python (harness_core.a2a_demo), so the
+# provider needs no cloud tool catalogue. Rendered copy lives in .run/a2a/ (written by scripts/a2a.sh).
+supervisor:
+  description: "Provider CUGA - fronts the sales specialist for remote A2A clients."
+  special_instructions: |
+    For any question about customer accounts or revenue, delegate to `sales`.
+agents:
+  - name: sales
+    description: "Looks up the annual revenue of customer accounts (Acme, Globex, Initech)."
+    import_from: harness_core.a2a_demo.sales_agent
