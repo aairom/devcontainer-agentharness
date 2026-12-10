@@ -134,14 +134,19 @@ class CugaRuntimePort:
         """Make the process environment follow the saved choice (run once at start-up, before CUGA builds its agents).
 
         Only the cuga-lite agent builds its model from the saved ``llm`` block. CUGA's other nodes read
-        ``OPENAI_BASE_URL`` and ``MODEL_NAME`` from the environment, and CUGA restores only ``MODEL_NAME`` itself.
-        Without this, a restart with llama.cpp saved would send the llama.cpp model name to the URL in ``.env``.
+        ``OPENAI_BASE_URL`` and ``MODEL_NAME`` from the environment, and with ``secrets.force_env`` on (this project's
+        setting) CUGA does not copy the saved model into the environment at start-up. Without this, a restart with
+        llama.cpp saved would send the llama.cpp model name to the URL, or the model, that ``.env`` names.
         """
         config, _ = await self.api.load_published()
         llm = (config or {}).get("llm") or {}
+        for key, saved in (("OPENAI_BASE_URL", llm.get("base_url")), ("MODEL_NAME", llm.get("model"))):
+            if saved:
+                self.environ[key] = str(saved)
         if llm.get("base_url"):
-            self.environ["OPENAI_BASE_URL"] = str(llm["base_url"])
-            log.info("start-up: using the saved LLM backend %s", public_url(str(llm["base_url"])))
+            log.info(
+                "start-up: using the saved LLM backend %s, model %s", public_url(str(llm["base_url"])), llm.get("model", "")
+            )
 
     async def snapshot(self) -> dict[str, Any]:
         config, version = await self.api.load_published()

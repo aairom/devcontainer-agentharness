@@ -106,14 +106,15 @@ class RuntimePortTest(unittest.TestCase):
         api = FakeApi({"llm": {"base_url": LLAMA, "model": "gguf"}})
         with self.assertLogs("harness_core.llm_backends", "INFO") as logs:
             run(self.port(api).sync_environment())
-        self.assertEqual(self.env["OPENAI_BASE_URL"], LLAMA)
-        self.assertEqual(self.env["MODEL_NAME"], "env-model", "MODEL_NAME is restored by CUGA itself")
+        self.assertEqual(self.env, {"OPENAI_BASE_URL": LLAMA, "MODEL_NAME": "gguf"})
         self.assertIn(LLAMA, logs.output[0])
+        self.assertIn("gguf", logs.output[0])
 
-    def test_sync_environment_leaves_the_environment_alone_without_a_saved_url(self):
+    def test_sync_environment_only_sets_what_was_saved(self):
         run(self.port(FakeApi({"llm": {"model": "only-model"}})).sync_environment())
+        self.assertEqual(self.env, {"OPENAI_BASE_URL": OLLAMA, "MODEL_NAME": "only-model"})
         run(self.port(FakeApi({})).sync_environment())
-        self.assertEqual(self.env, {"OPENAI_BASE_URL": OLLAMA, "MODEL_NAME": "env-model"})
+        self.assertEqual(self.env, {"OPENAI_BASE_URL": OLLAMA, "MODEL_NAME": "only-model"})
 
     def test_active_reports_the_running_agent(self):
         self.assertEqual(run(self.port(FakeApi(running=(LLAMA, "x"))).active()), (LLAMA, "x"))
