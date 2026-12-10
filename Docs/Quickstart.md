@@ -72,6 +72,9 @@ Agent labs need a model with tool calling (verified: Ollama `granite4.2:latest`)
   After switching profile or model, also remove `.cuga/dbs/` (a stored model name can outlive the `.env` change, ADR 65).
   Uploaded documents are not part of this; Lab 6 stays ephemeral. To reset the settings, stop the app and remove `.cuga/dbs/`.
 
+- Switch the chat model between llama.cpp and Ollama from the **LLM** panel (bottom right of every page). Set `LLM_BACKEND_*` in `.env`
+  (see `.env.example`); the saved choice survives restarts. Details: [`llm-backends.md`](llm-backends.md). It does not change PDF upload speed.
+
 ## Test
 - `bash .bob/skills/test-gate/scripts/run_tests.sh .` (live tests are opt-in).
 - Offline lab tests need no model: `uv run pytest labs`.

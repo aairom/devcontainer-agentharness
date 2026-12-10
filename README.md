@@ -29,6 +29,8 @@ flowchart LR
     D[Dev container<br/>Python 3.12 + uv] -.runs.-> C
     I[input/] --> L
     L --> O[output/ timestamped]
+    U[Web UI :7860<br/>LLM selector] -->|/harness/backend| X[BackendSwitcher<br/>harness_core]
+    X -->|switch + rollback| G
 ```
 
 Import direction: `labs` and `scenarios` import only `harness_core`; `harness_core` loads a scenario provider by name.
@@ -75,7 +77,13 @@ scripts/run-lab.sh 1                 # first agent lab
 | `scripts/` | `use-profile.sh`, `smoke_llm.sh`, `run-lab.sh`, `live-matrix.sh`, `a2a.sh`, `start.sh`, `stop.sh`, `cleanup.sh`, `cleanup-images.sh` |
 | `tests/` | `unit/`, `contract/`, `live/` (opt-in) |
 | `input/`, `output/` | Inputs are read recursively; results are written with `YYYYmmdd_HHMMSS_` names |
-| `Docs/` | [Quickstart](Docs/Quickstart.md), [Architecture](Docs/Architecture.md) (flow and decisions), [troubleshooting](Docs/troubleshooting.md), [instructor notes](Docs/instructor-notes.md), master plan |
+| `Docs/` | [Quickstart](Docs/Quickstart.md), [Architecture](Docs/Architecture.md) (flow and decisions), [LLM backend selector](Docs/llm-backends.md), [troubleshooting](Docs/troubleshooting.md), [instructor notes](Docs/instructor-notes.md), master plan |
+
+## Web UI: switch between llama.cpp and Ollama
+
+`scripts/start.sh` serves the CUGA demo with an **LLM** panel (bottom right) that switches the chat model between llama.cpp and Ollama
+without a restart, keeps the choice across restarts, and falls back to the previous backend if a switch fails. Configuration and
+limits (it does not affect PDF upload): [Docs/llm-backends.md](Docs/llm-backends.md).
 
 ## License
 
