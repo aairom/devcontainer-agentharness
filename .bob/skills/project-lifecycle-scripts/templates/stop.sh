@@ -3,8 +3,8 @@
 #
 # Targets are found two ways, so nothing is left behind even when the launcher is already gone:
 #   1. the pid in .run/app.pid and all of its descendants;
-#   2. by name: any process started from THIS project's .venv/bin that runs "uvicorn cuga.backend" or "cuga start"
-#      (and their descendants). The launcher spawns the servers as children; if it dies first they are re-parented
+#   2. by name: any process started from THIS project's .venv/bin that runs "uvicorn cuga.backend",
+#      "uvicorn harness_core." (selector wrapper), "/cuga start" or "harness_core.cuga_launch" (and their descendants). The launcher spawns the servers as children; if it dies first they are re-parented
 #      to init (PPID 1) and a pid or parent-pid lookup no longer reaches them.
 # Exit codes: 0 = nothing is running any more, 1 = some process survived SIGKILL.
 set -euo pipefail
@@ -41,7 +41,7 @@ targets() {
       if (seed != "") hit[seed] = 1
       for (i = 1; i <= n; i++) {
         id = order[i]; c = cmd[id]
-        if ((index(c, l "/.venv/bin/") || index(c, p "/.venv/bin/")) && (index(c, "uvicorn cuga.backend") || index(c, "/cuga start")))
+        if ((index(c, l "/.venv/bin/") || index(c, p "/.venv/bin/")) && (index(c, "uvicorn cuga.backend") || index(c, "uvicorn harness_core.") || index(c, "/cuga start") || index(c, "harness_core.cuga_launch")))
           hit[id] = 1
       }
       do {

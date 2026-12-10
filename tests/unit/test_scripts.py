@@ -257,6 +257,8 @@ class StopScriptTest(unittest.TestCase):
         "while true; do sleep 1; done\n"
     )
 
+    APP_ARGS = "-m uvicorn cuga.backend.server.main:app"
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name).resolve()
@@ -265,9 +267,7 @@ class StopScriptTest(unittest.TestCase):
         fake = self.root / ".venv" / "bin" / "python"
         fake.write_text(self.FAKE)
         fake.chmod(0o755)
-        (self.root / ".env").write_text(
-            f'APP_START_CMD="{fake} -m uvicorn cuga.backend.server.main:app"\nAPP_PORT=7898\n'
-        )
+        (self.root / ".env").write_text(f'APP_START_CMD="{fake} {self.APP_ARGS}"\nAPP_PORT=7898\n')
         self.bystanders = []
 
     def tearDown(self):
@@ -360,6 +360,18 @@ class StopScriptTest(unittest.TestCase):
 
     def test_stop_script_is_executable(self):
         self.assertTrue((ROOT / "scripts" / "stop.sh").stat().st_mode & stat.S_IXUSR)
+
+
+class StopSelectorWrapperTest(StopScriptTest):
+    """The same guarantees when the app is served through the LLM selector wrapper (harness_core.cuga_server)."""
+
+    APP_ARGS = "-m uvicorn harness_core.cuga_server:app"
+
+
+class StopLauncherTest(StopScriptTest):
+    """...and when only the selector launcher (harness_core.cuga_launch) is on the command line."""
+
+    APP_ARGS = "-m harness_core.cuga_launch start demo"
 
 
 if __name__ == "__main__":
