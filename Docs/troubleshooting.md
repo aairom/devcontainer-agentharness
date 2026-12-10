@@ -59,6 +59,8 @@ flowchart TD
 | `401 bad or missing X-Gateway-Token` | Wrong header name (ADR 51) | Send `X-Gateway-Token`, not `Authorization` |
 | `Connection refused` from the lab | Processes not up, or wrong start order | `scripts/a2a.sh status`, then `start` (registry, provider, consumer) |
 | Processes left after a crash | The launcher's sessions outlive the shell (ADR 52) | `scripts/a2a.sh stop`; check with `pgrep -fl "uvicorn\|cuga start"` |
+| Chat takes minutes on CPU | The prompt is about 8.6 k tokens and the model reads it on every new turn | Use a small CPU-pinned model (`llama3.2-cpu`, Modelfile with `PARAMETER num_gpu 0`), keep it loaded with `OLLAMA_KEEP_ALIVE=24h`; see `Docs/incident-report-chat-upload-latency.md` |
+| Changed `MODEL_NAME` in `.env` but the old model still answers | The model name is also stored in the saved config (`llm.model` in `.cuga/dbs/cuga.db`) | Change it in the Manage page and publish, or update both rows, then restart |
 
 ## Scenario labs
 | Symptom | Cause | Fix |

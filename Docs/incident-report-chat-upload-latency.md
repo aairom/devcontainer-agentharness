@@ -54,25 +54,37 @@ Severity progression: no degradation trend is visible. Both symptoms were presen
 3. **Model too heavy or too weak for the job (medium).** The second reply shows the model failing at tool calling. Failed turns cause retries and longer outputs.
 4. **Not causes:** database queries, message queues, network latency and the policy engine. Everything runs on loopback, the checkpointer is in memory (`kind=memory`), and 53 policies are matched in about 1 ms.
 
-### Remediation
+### Measurements (added after the fix work)
 
-* Keep the model resident and cap context, in Ollama's environment: `OLLAMA_KEEP_ALIVE=24h`, `OLLAMA_NUM_PARALLEL=1`, and a context length that fits the prompt (for example 16384) so memory is not wasted.
-* For CPU-only inference, pin the model to CPU with a Modelfile variant (not verified here, because Ollama was not running during the investigation):
+Real chat turns through `POST /stream` on this laptop (Apple M4 Max), `granite4.2` 8.8 B unless noted:
 
-```
-# Modelfile
-FROM granite4.2:latest
-PARAMETER num_gpu 0
-PARAMETER num_ctx 16384
-```
+| Configuration | Prompt tokens | First turn (cold) | Later turn (warm) |
+|---|---|---|---|
+| Original: todos on, filesystem tools on, model on Apple GPU | 11,547 | 105 s | 35 s |
+| Todos off, filesystem tools on, GPU | 10,183 | 81 s | 18.5 s |
+| Todos off, filesystem tools off, GPU | 8,626 | 52.5 s | 6.0 s |
+| Same, `granite4.2` pinned to CPU (`num_gpu 0`) | 5,137 / 8,625 | 174 s | 185 s |
+| Same, `llama3.2` 3.2 B pinned to CPU | 8,626 | 145 s | 1.2-1.6 s (cache hit), 34 s (new question) |
 
-```bash
-ollama create granite4.2-cpu -f Modelfile
-# then in .env:  MODEL_NAME=granite4.2-cpu
-```
+Raw Ollama prefill speed explains the CPU rows: `granite4.2` reads about 50 tokens/s on CPU, `llama3.2` about 114 tokens/s, and `granite4.2` on the GPU about 256 tokens/s. A prompt of 8.6 k tokens therefore costs about 170 s, 75 s and 34 s. Warm turns are fast only when Ollama still holds the cached prompt prefix.
 
-* Reduce the 9.4 k prompt: disable tool apps and knowledge tools that the task does not use in the CUGA Manage page, and publish the change.
-* Try a smaller tool-capable model and compare with `scripts/smoke_llm.sh` and lab B1 (cost lens).
+Two facts changed the picture:
+
+* The saved config in `.cuga/dbs/cuga.db` overrides `.env` and the template. `enable_filesystem_tools` is read from `feature_flags` first, then from `advanced_features` (`manage_routes/helpers.py`, line 202). Setting it only in `advanced_features` had no effect, which is why one earlier measurement looked unchanged.
+* On CPU, a tool turn (knowledge search with `llama3.2`) took 166 s, because each model step reads the new messages again.
+
+### Remediation applied
+
+* Todos and filesystem tools switched off in the saved config (both `draft` and published versions). The prompt dropped from about 11.5 k to 8.6 k tokens.
+* `llama3.2` pinned to CPU: `ollama create llama3.2-cpu` from a Modelfile with `PARAMETER num_gpu 0` and `PARAMETER num_ctx 12288`. `MODEL_NAME=llama3.2-cpu:latest` in `.env`, and `llm.model` in the saved config.
+* The model name is stored in the saved config as well, so both places must change together (see `Docs/troubleshooting.md`).
+
+### Remaining recommendations
+
+* Keep the model loaded between questions. Ollama unloads after 5 minutes by default; start it with `OLLAMA_KEEP_ALIVE=24h ollama serve` (or set the variable for the Ollama app) so the first question after a pause is not cold.
+* If the laptop temperature is not a concern, `granite4.2` on the GPU is far faster (6 s warm, 52 s cold) and has better tool calling. Switch back by setting `MODEL_NAME=granite4.2:latest` in `.env` and `llm.model` in the saved config.
+* Cut the prompt further only by removing tools you use. The knowledge tools are kept because PDFs are uploaded.
+* `llama3.2` is weaker at tool calling than `granite4.2`. A knowledge search worked in my test, but I ran only that one tool test.
 
 ## 4. Finding B: file upload is slow
 
@@ -158,15 +170,15 @@ cd .run && awk '
 
 ## 7. Limits of this analysis
 
-* Ollama was not running when I investigated, so its prompt-processing and load timings could not be measured. The chat cause is an inference from timestamps and token counts.
+* The first analysis was made without Ollama running, so the chat cause was an inference. The measurements in section 3 were made later with Ollama running. Each cell is one run, and run-to-run spread is large (the same warm turn took 18.5 s and 84 s in two runs), so treat single numbers as indicative.
 * I did not capture the browser side, so any client-side delay is not ruled out. The server log shows the server-side time only.
 * The CPU benchmark used synthetic text and the quantized model file found in the cache, not the exact engine code path.
 * The a2a logs (`.run/a2a/*.log`, 2026-12-09 14:01) contain a `ContextVar ... created in a different Context` error at shutdown. It belongs to the Lab 5 session, not to this incident.
 
 ## 8. Prioritized action list
 
-1. Set `DYNACONF_KNOWLEDGE__EMBEDDINGS__USE_GPU=false` and re-run the same upload. Expected: embed phase under 5 s. **Verify by comparing the `Ingest timings` line.**
-2. Keep the model loaded (`OLLAMA_KEEP_ALIVE`) and test a CPU-pinned, smaller model.
-3. Trim the 9.4 k-token prompt by disabling unused tools.
+1. Done and verified: `DYNACONF_KNOWLEDGE__EMBEDDINGS__USE_GPU=false` (upload 136 s to 6.9 s).
+2. Done: CPU-pinned `llama3.2-cpu` model. Still open: keep it loaded with `OLLAMA_KEEP_ALIVE`.
+3. Done: prompt trimmed from 11.5 k to 8.6 k tokens (todos and filesystem tools off).
 4. Add the two log-based alerts from section 6.
 5. Ask the CUGA project whether uploads can return a task id with progress (`wait=false` path exists in `routes.py`) so the UI is not blocked.
