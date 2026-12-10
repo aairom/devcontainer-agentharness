@@ -22,7 +22,7 @@ if [ -f "$PID_FILE" ]; then
   if [ -n "$cand" ] && kill -0 "$cand" 2>/dev/null; then
     cwd="$(lsof -a -p "$cand" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p' | head -1)"
     [ -z "$cwd" ] && cwd="$(readlink "/proc/$cand/cwd" 2>/dev/null || true)"
-    written="$(stat -f %m "$PID_FILE" 2>/dev/null || stat -c %Y "$PID_FILE" 2>/dev/null || echo 0)"
+    written="$(stat -c %Y "$PID_FILE" 2>/dev/null || stat -f %m "$PID_FILE" 2>/dev/null || echo 0)"  # GNU first: on Linux "stat -f" means filesystem status and succeeds with a report
     age="$(ps -o etime= -p "$cand" | tr -d ' ' | awk -F'[-:]' '{ s = 0; for (i = 1; i <= NF; i++) s = s * 60 + $i
       if (NF == 4) s = $1 * 86400 + $2 * 3600 + $3 * 60 + $4; print s }')"
     started=$(( $(date +%s) - ${age:-0} ))

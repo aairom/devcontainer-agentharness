@@ -47,7 +47,7 @@ class ContainerfileTest(unittest.TestCase):
 
     def test_apt_packages_pinned_and_cleaned(self):
         self.assertIn("rm -rf /var/lib/apt/lists", self.text)
-        for pkg in ("git", "curl", "jq", "ca-certificates"):
+        for pkg in ("git", "curl", "jq", "ca-certificates", "procps", "lsof"):
             self.assertRegex(self.text, rf"\b{re.escape(pkg)}=\S+", f"{pkg} not version pinned")
 
 

@@ -32,12 +32,15 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     UV_PROJECT_ENVIRONMENT=/workspace/.venv \
     UV_CACHE_DIR=/home/harness/.cache/uv
 
-# git for lab 5 (fetch-cuga-sources.sh), curl and jq for the A2A health checks, ca-certificates for HTTPS.
+# git for lab 5 (fetch-cuga-sources.sh), curl and jq for the A2A health checks, ca-certificates for HTTPS,
+# procps (ps) and lsof because scripts/stop.sh finds the app's processes with them.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         git=1:2.47.3-0+deb13u1 \
         curl=8.14.1-2+deb13u7 \
         jq=1.7.1-6+deb13u4 \
+        procps=2:4.0.4-9 \
+        lsof=4.99.4+dfsg-2 \
         ca-certificates=20250419+deb13u1 \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --gid "${USER_GID}" "${USERNAME}" \
