@@ -80,11 +80,12 @@ class ScriptsTest(unittest.TestCase):
                 lines.append(line)
             env_path.write_text("\n".join(lines) + "\n")
 
-            out = self.sh("scripts/smoke_llm.sh")
+            # The fake server listens on 127.0.0.1, which the project refuses inside a container.
+            out = self.sh("scripts/smoke_llm.sh", env_extra={"HARNESS_ASSUME_HOST": "1"})
             self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
             self.assertIn("smoke test passed", out.stdout)
 
-            again = self.sh("scripts/use-profile.sh", "local")  # same profile: values kept, smoke runs
+            again = self.sh("scripts/use-profile.sh", "local", env_extra={"HARNESS_ASSUME_HOST": "1"})  # same profile: values kept, smoke runs
             self.assertEqual(again.returncode, 0, again.stderr)
             self.assertIn("smoke test passed", again.stdout)
 

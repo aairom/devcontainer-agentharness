@@ -61,7 +61,13 @@ def env_value(env: Mapping[str, str], name: str) -> str:
 
 
 def in_container() -> bool:
-    """True inside a Docker or Podman container (both leave a marker file)."""
+    """True inside a Docker or Podman container (both leave a marker file).
+
+    ``HARNESS_ASSUME_HOST=1`` makes it False. The offline tests set it because their fake model server listens on
+    127.0.0.1, which the project refuses inside a container; it is not a setting for real use.
+    """
+    if os.environ.get("HARNESS_ASSUME_HOST") == "1":
+        return False
     return Path("/.dockerenv").exists() or Path("/run/.containerenv").exists()
 
 

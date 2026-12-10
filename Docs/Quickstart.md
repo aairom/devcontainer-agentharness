@@ -10,7 +10,7 @@ offline tests only (see [instructor notes](instructor-notes.md#evidence-what-has
 ## Open in the dev container
 1. Podman only: set the VS Code user setting `"dev.containers.dockerPath": "podman"` and make sure `podman machine` is running.
 2. Open the folder and run **Dev Containers: Reopen in Container**. `.env` is created from `.env.example` automatically.
-   First start builds a 289 MB image and installs about 2 GB of Python packages (about 30 s of install on a warm network).
+   First start builds a 291 MB image and installs about 2 GB of Python packages (about 30 s of install on a warm network).
 3. Without VS Code, use the CLI: `npx @devcontainers/cli up --docker-path podman --workspace-folder .`
    then `npx @devcontainers/cli exec --docker-path podman --workspace-folder . bash`.
 

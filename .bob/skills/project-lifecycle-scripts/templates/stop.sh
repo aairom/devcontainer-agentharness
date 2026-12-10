@@ -32,7 +32,8 @@ fi
 
 # Prints the pid of every process to stop, one per line (empty when nothing is running).
 targets() {
-  ps -Ao pid=,ppid=,command= | awk -v self="$$" -v seed="$SEED" -v l="$ROOT_L" -v p="$ROOT_P" '
+  # -ww: no width limit. Without it procps cuts long command lines, so a deep temp path hides the match.
+  ps -Aww -o pid=,ppid=,command= | awk -v self="$$" -v seed="$SEED" -v l="$ROOT_L" -v p="$ROOT_P" '
     {
       id = $1; parent[id] = $2
       sub(/^ *[0-9]+ +[0-9]+ +/, ""); cmd[id] = $0; order[++n] = id

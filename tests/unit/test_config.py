@@ -1,11 +1,14 @@
 """harness_core.config: env parsing, host classification, profile precedence."""
 import logging
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from harness_core.config import (
     ProfileError,
+    in_container,
     infer_profile,
     is_private_host,
     load_profile,
@@ -29,6 +32,28 @@ class ReadEnvFileTest(unittest.TestCase):
             p = Path(d) / ".env"
             p.write_text("A=${B}\n", encoding="utf-8")
             self.assertEqual(read_env_file(p)["A"], "${B}")
+
+
+class InContainerTest(unittest.TestCase):
+    def check(self, marker_exists, assume_host):
+        env = {} if assume_host is None else {"HARNESS_ASSUME_HOST": assume_host}
+        with (
+            mock.patch("harness_core.config.Path.exists", return_value=marker_exists),
+            mock.patch.dict(os.environ, env),
+        ):
+            if assume_host is None:
+                os.environ.pop("HARNESS_ASSUME_HOST", None)
+            return in_container()
+
+    def test_marker_files_mean_container_unless_assume_host_is_set(self):
+        self.assertTrue(self.check(True, None))
+        self.assertFalse(self.check(True, "1"))
+
+    def test_other_values_of_assume_host_are_ignored(self):
+        self.assertTrue(self.check(True, "yes"))
+
+    def test_no_marker_file_means_host(self):
+        self.assertFalse(self.check(False, None))
 
 
 class PrivateHostTest(unittest.TestCase):

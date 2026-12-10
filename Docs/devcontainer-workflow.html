@@ -204,7 +204,7 @@ uv sync --frozen --group dev
   scripts/use-profile.sh "${HARNESS_PROFILE:-local}" --no-smoke</code></pre>
 
   <h3>Optional: run the gate right after creation</h3>
-  <p>This is a suggestion and is <strong>not</strong> in the repository. Add one line to <code>post-create.sh</code> if you want a failing gate to be visible on first open. Read the finding in <a href="#checked">section 6</a> first: today the stop-script tests fail in the image.</p>
+  <p>This is a suggestion and is <strong>not</strong> in the repository. Add one line to <code>post-create.sh</code> if you want a failing gate to be visible on first open. It takes about a minute, so it slows the first start; the gate passes in the rebuilt image (<a href="#checked">section 6</a>).</p>
 <pre><code>bash .bob/skills/test-gate/scripts/run_tests.sh . || echo "test gate failed; see output above"</code></pre>
 
   <h3>Optional: keep test reports on the host</h3>
@@ -246,7 +246,7 @@ tail -f .run/app.log</code></pre>
 <pre><code>cat .run/app.pid                          # the launcher's pid
 kill -0 "$(cat .run/app.pid)" &amp;&amp; echo running
 kill "$(cat .run/app.pid)"                # asks the launcher to stop</code></pre>
-  <div class="note bad-box"><strong><code>scripts/stop.sh</code> does not run in the current image.</strong> It calls <code>ps</code> (and <code>lsof</code>), which the slim image does not contain; it exits with 127 ("ps: command not found"). The pid file can be stale too: on the host today it held a pid that was no longer alive. Until the image gets <code>procps</code> and <code>lsof</code>, stop the app with <code>kill</code> as above, then confirm with <code>curl -s -o /dev/null -w "%{http_code}\n" http://localhost:7860/</code> and check that no <code>uvicorn</code> child survives.</div>
+  <div class="note"><strong><code>scripts/stop.sh</code> works in the rebuilt image.</strong> The old image had no <code>ps</code> or <code>lsof</code>, so it exited 127. <code>procps</code> and <code>lsof</code> are now installed (ADR 67). The pid file can still be stale: on the host it once held a pid that was no longer alive, and <code>stop.sh</code> also finds the app by name, so it does not depend on that file. If you are still on the older image, rebuild the container, or use <code>kill "$(cat .run/app.pid)"</code> and then check with <code>curl -s -o /dev/null -w "%{http_code}\n" http://localhost:7860/</code>.</div>
 
   <h3>Debug a failed test or scan</h3>
 <pre><code>uv run pytest -x -q                                      # stop at the first failure
@@ -261,29 +261,29 @@ bash .bob/skills/secure-config/scripts/scan_secrets.sh . # lists file:line for e
 
 <section id="checked">
   <h2>6. What was checked in a container</h2>
-  <p>On 2026-12-10, with the Podman machine running, the existing dev container image (289 MB) was used for read-only checks and a test run. This was <strong>not</strong> the full "Reopen in Container" flow: the project was copied into a throw-away container, with the real <code>agent-harness-venv</code> volume attached, then removed. The host baseline is the earlier run on macOS.</p>
+  <p>On 2026-12-10, with the Podman machine running, the test gate was run in a throw-away container: the project was copied in and the real <code>agent-harness-venv</code> volume attached. This was <strong>not</strong> the full "Reopen in Container" flow in VS Code. It was run twice: on the original image, and on the image rebuilt with <code>procps</code> and <code>lsof</code>. The macOS host gave 400 passed before and 403 passed after.</p>
   <table>
-    <thead><tr><th>Check</th><th>Result</th></tr></thead>
+    <thead><tr><th>Check</th><th>Original image (289 MB)</th><th>Rebuilt image (291 MB)</th></tr></thead>
     <tbody>
-      <tr><td>Tools in the image</td><td><code>uv</code>, <code>git</code>, <code>curl</code>, <code>jq</code>, <code>sed</code>, <code>awk</code>, Python 3.12.16 present. <code>ps</code>, <code>lsof</code>, <code>pgrep</code> <span class="tag bad">missing</span></td></tr>
-      <tr><td>User</td><td><code>harness</code> (not root)</td></tr>
-      <tr><td>Packages in the volume</td><td><code>import cuga, pytest</code> works</td></tr>
-      <tr><td><code>ruff check src tests</code></td><td><span class="tag ok">clean</span> (ruff 0.17.6)</td></tr>
-      <tr><td>Secrets scan</td><td><span class="tag ok">clean</span></td></tr>
-      <tr><td>Test gate</td><td><span class="tag bad">375 passed, 25 failed</span>, 10 deselected. The host run gave 400 passed, 10 deselected, exit 0.</td></tr>
+      <tr><td><code>ps</code>, <code>lsof</code>, <code>pgrep</code></td><td><span class="tag bad">missing</span></td><td><span class="tag ok">present</span></td></tr>
+      <tr><td>User</td><td><code>harness</code></td><td><code>harness</code></td></tr>
+      <tr><td><code>ruff check</code></td><td><span class="tag ok">clean</span></td><td><span class="tag ok">clean</span></td></tr>
+      <tr><td>Secrets scan</td><td><span class="tag ok">clean</span></td><td><span class="tag ok">clean</span></td></tr>
+      <tr><td>Test gate</td><td><span class="tag bad">375 passed, 25 failed</span></td><td><span class="tag ok">exit 0, 403 passed, 10 deselected</span></td></tr>
     </tbody>
   </table>
 
-  <h3>The 25 failures</h3>
+  <h3>What the 25 failures were, and the fix</h3>
   <table>
-    <thead><tr><th>Count</th><th>Where</th><th>Cause</th></tr></thead>
+    <thead><tr><th>Count</th><th>Cause</th><th>Fix</th></tr></thead>
     <tbody>
-      <tr><td>19</td><td><code>tests/unit/test_scripts.py</code> (stop-script tests)</td><td><code>ps</code> is missing in the image, so <code>stop.sh</code> exits 127 and one test also hits <code>FileNotFoundError: 'ps'</code>. <code>lsof</code> is missing too; it was not tested separately.</td></tr>
-      <tr><td>5</td><td><code>scenarios/local/tests/test_provider.py</code> (4), <code>tests/unit/test_lab_support.py</code> (1)</td><td>These start a fake model server on <code>127.0.0.1</code>. Inside a container the project's own check refuses a loopback URL ("which is this container"), so they stop on that message instead of the expected one. Likely the same in the real dev container; not run there.</td></tr>
-      <tr><td>1</td><td><code>tests/unit/test_scaffold.py</code></td><td>An artefact of my copy: it dropped <code>output/.gitkeep</code>. Not a container problem.</td></tr>
+      <tr><td>19 (stop-script tests)</td><td>No <code>ps</code> or <code>lsof</code> in the image, so <code>stop.sh</code> exited 127.</td><td><code>procps=2:4.0.4-9</code> and <code>lsof=4.99.4+dfsg-2</code> added to the Containerfile, pinned.</td></tr>
+      <tr><td>2 of those 19, after the first fix</td><td>Two Linux-only bugs in <code>stop.sh</code>: GNU <code>stat -f %m</code> prints a filesystem report and succeeds, so the pid-file time held text; and <code>ps</code> cut long command lines to 80 columns without a terminal, so the launcher was not matched and the script said "Not running".</td><td><code>stat -c %Y</code> is tried first (BSD <code>stat -f %m</code> is the fallback), and <code>ps -Aww</code> is used. Both copies of the script stay identical. These bugs are real: they would also have stopped a user from stopping the app in the container.</td></tr>
+      <tr><td>5 (loopback tests)</td><td>Fake model server on <code>127.0.0.1</code>; the project refuses loopback URLs inside a container on purpose.</td><td><code>conftest.py</code> sets <code>HARNESS_ASSUME_HOST=1</code> for tests, and <code>in_container()</code> honours that exact value. Tests that check the container behaviour patch the function and still pass. Three new tests cover it.</td></tr>
+      <tr><td>1 (<code>test_scaffold.py</code>)</td><td>An artefact of my copy, which dropped <code>output/.gitkeep</code>.</td><td>The copy now keeps the dot files. Not a project change.</td></tr>
     </tbody>
   </table>
-  <div class="note"><strong>Meaning.</strong> The gate is not yet green inside the container. The causes are an image without process tools and tests that assume a loopback model server. Both are fixable, but the project has not fixed them. The 400-pass result belongs to the macOS host.</div>
+  <div class="note"><strong>Scope.</strong> The VS Code dev container image was not rebuilt by this check. The throw-away image was tagged <code>agent-harness-procps-check</code>. When you next choose <strong>Dev Containers: Rebuild Container</strong>, VS Code builds the new Containerfile. The stop-script tests are the ones that ran against Linux process tools for the first time.</div>
 </section>
 
 <section id="benefits">
@@ -291,7 +291,7 @@ bash .bob/skills/secure-config/scripts/scan_secrets.sh . # lists file:line for e
   <table>
     <thead><tr><th>Benefit</th><th>How it applies here</th></tr></thead>
     <tbody>
-      <tr><td>Consistent test results</td><td>Same Python, same locked packages, same <code>ruff</code> and <code>pytest</code> for everyone. Section 6 shows the other side: the container also exposes differences the host hides (no <code>ps</code>, no loopback model server).</td></tr>
+      <tr><td>Consistent test results</td><td>Same Python, same locked packages, same <code>ruff</code> and <code>pytest</code> for everyone. Section 6 shows the other side: the container exposed differences the host hid (no <code>ps</code>, GNU <code>stat</code> and <code>ps</code> behaviour, loopback test servers), and they were fixed.</td></tr>
       <tr><td>Reproducible behaviour for CI/CD</td><td>The pinned image and the single gate script are what a CI job would reuse. No CI job exists yet, so this is readiness, not a result.</td></tr>
       <tr><td>Simpler onboarding</td><td>Open the folder, reopen in the container, wait for <code>uv sync</code>. <code>.env</code> is created automatically; no local Python or <code>uv</code> install is needed on the host.</td></tr>
       <tr><td>Isolated LLM configuration</td><td>Backends are URLs in <code>.env</code>, not part of the image. Switching Ollama and llama.cpp, or the profile, never needs a rebuild.</td></tr>
@@ -303,12 +303,11 @@ bash .bob/skills/secure-config/scripts/scan_secrets.sh . # lists file:line for e
 <section id="open">
   <h2>8. Open items</h2>
   <ul>
-    <li><strong>Image lacks <code>ps</code> and <code>lsof</code>.</strong> Add <code>procps</code> and <code>lsof</code> to the apt list in <code>.devcontainer/Containerfile</code> with pinned versions (the SAST policy requires pins), then rebuild and re-run the gate. Not done.</li>
-    <li><strong>Loopback tests in a container.</strong> Decide whether those five tests should skip or adapt when run inside a container. Not done.</li>
-    <li><strong>Not verified:</strong> the VS Code "Reopen in Container" flow end to end; reaching port 7860 from the host through VS Code forwarding; whether the selector panel's local-access rule (it refuses forwarded requests) accepts a request that arrives through that forwarding; Linux Docker, including <code>host-gateway</code> and servers bound to <code>127.0.0.1</code> (ADR 15).</li>
-    <li><strong>No CI pipeline</strong> exists in the repository.</li>
+    <li><strong>Not verified:</strong> the VS Code "Reopen in Container" flow end to end with the new image; reaching port 7860 from the host through VS Code forwarding; whether the selector panel's local-access rule (it refuses forwarded requests) accepts a request that arrives through that forwarding; Linux Docker, including <code>host-gateway</code> and servers bound to <code>127.0.0.1</code> (ADR 15).</li>
+    <li><strong>No CI pipeline</strong> exists in the repository. The gate now passes in the image, so a CI job could reuse it; none has been added.</li>
+    <li><strong>Test helper variable.</strong> <code>HARNESS_ASSUME_HOST=1</code> is for tests only. Do not put it in <code>.env</code>: it would turn off the warning about <code>localhost</code> inside the container.</li>
   </ul>
-  <p>Related: <a href="Quickstart.md">Quickstart</a>, <a href="Architecture.md">Architecture</a> (ADR 12, 14, 15, 20 to 25), <a href="troubleshooting.md">troubleshooting</a>.</p>
+  <p>Related: <a href="Quickstart.md">Quickstart</a>, <a href="Architecture.md">Architecture</a> (ADR 12, 14, 15, 20 to 25, 67), <a href="troubleshooting.md">troubleshooting</a>.</p>
 </section>
 
 <footer>Generated from the repository files and the checks listed in section 6.</footer>
