@@ -244,5 +244,123 @@ class StartScriptPersistenceTest(unittest.TestCase):
         self.assertTrue(custom.is_dir())
 
 
+class StopScriptTest(unittest.TestCase):
+    """scripts/stop.sh must end every server of THIS project, including orphans, and nothing else.
+
+    The real app is replaced by a fake ``.venv/bin/python`` (a bash script) whose command line looks like
+    ``python -m uvicorn cuga.backend...`` and which spawns a detached child, like ``cuga start demo`` does.
+    """
+
+    FAKE = (
+        "#!/usr/bin/env bash\n"
+        'if [ -z "${FAKE_CHILD:-}" ]; then FAKE_CHILD=1 "$0" "$@" & fi\n'
+        "while true; do sleep 1; done\n"
+    )
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name).resolve()
+        shutil.copytree(ROOT / "scripts", self.root / "scripts")
+        (self.root / ".venv" / "bin").mkdir(parents=True)
+        fake = self.root / ".venv" / "bin" / "python"
+        fake.write_text(self.FAKE)
+        fake.chmod(0o755)
+        (self.root / ".env").write_text(
+            f'APP_START_CMD="{fake} -m uvicorn cuga.backend.server.main:app"\nAPP_PORT=7898\n'
+        )
+        self.bystanders = []
+
+    def tearDown(self):
+        for proc in self.bystanders:
+            proc.kill()
+        self.stop()
+        self.tmp.cleanup()
+
+    def sh(self, name):
+        return subprocess.run(
+            ["bash", f"scripts/{name}"], cwd=self.root, capture_output=True, text=True, timeout=60, check=False
+        )
+
+    def stop(self):
+        return self.sh("stop.sh")
+
+    def servers(self):
+        """Pids of processes whose command line points into this test project's .venv."""
+        out = subprocess.run(["ps", "-Ao", "pid=,command="], capture_output=True, text=True, check=True).stdout
+        return [int(line.split(None, 1)[0]) for line in out.splitlines() if f"{self.root}/.venv/bin/" in line]
+
+    def start(self):
+        result = self.sh("start.sh")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for _ in range(40):  # the launcher and its child
+            if len(self.servers()) >= 2:
+                return
+            subprocess.run(["sleep", "0.1"], check=False)
+        self.fail(f"fake app did not come up: {self.servers()}")
+
+    def test_stop_ends_launcher_and_children_on_first_attempt(self):
+        self.start()
+        result = self.stop()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Application stopped", result.stdout)
+        self.assertEqual(self.servers(), [])
+        self.assertFalse((self.root / ".run" / "app.pid").exists())
+
+    def test_stop_reaches_orphans_when_the_launcher_is_already_dead(self):
+        """The reported bug: 'Not running (stale pid ...)' while the real servers kept running."""
+        self.start()
+        pid = int((self.root / ".run" / "app.pid").read_text())
+        subprocess.run(["kill", "-9", str(pid)], check=True)
+        for _ in range(20):
+            if pid not in self.servers():
+                break
+            subprocess.run(["sleep", "0.1"], check=False)
+        self.assertTrue(self.servers(), "test setup: expected surviving orphans")
+        result = self.stop()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("stale pid", result.stdout)
+        self.assertEqual(self.servers(), [])
+
+    def test_stop_works_without_a_pid_file(self):
+        self.start()
+        (self.root / ".run" / "app.pid").unlink()
+        self.assertEqual(self.stop().returncode, 0)
+        self.assertEqual(self.servers(), [])
+
+    def test_stop_is_idempotent_and_quiet_when_nothing_runs(self):
+        first, second = self.stop(), self.stop()
+        self.assertEqual((first.returncode, second.returncode), (0, 0))
+        self.assertIn("Not running", second.stdout)
+
+    def test_a_recycled_pid_in_a_stale_pid_file_is_never_killed(self):
+        bystander = subprocess.Popen(["sleep", "300"], cwd=self.root)
+        self.bystanders.append(bystander)
+        run = self.root / ".run"
+        run.mkdir()
+        (run / "app.pid").write_text(str(bystander.pid))
+        os.utime(run / "app.pid", (1_700_000_000, 1_700_000_000))  # file older than the process
+        result = self.stop()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIsNone(bystander.poll(), "stop.sh killed an unrelated process")
+
+    def test_servers_of_another_project_are_left_alone(self):
+        other = tempfile.TemporaryDirectory()
+        self.addCleanup(other.cleanup)
+        other_root = Path(other.name).resolve()
+        (other_root / ".venv" / "bin").mkdir(parents=True)
+        fake = other_root / ".venv" / "bin" / "python"
+        fake.write_text(self.FAKE)
+        fake.chmod(0o755)
+        proc = subprocess.Popen([str(fake), "-m", "uvicorn", "cuga.backend.server.main:app"], cwd=other_root)
+        self.bystanders.append(proc)
+        self.start()
+        self.assertEqual(self.stop().returncode, 0)
+        self.assertEqual(self.servers(), [])
+        self.assertIsNone(proc.poll(), "stop.sh killed a server that belongs to another project")
+
+    def test_stop_script_is_executable(self):
+        self.assertTrue((ROOT / "scripts" / "stop.sh").stat().st_mode & stat.S_IXUSR)
+
+
 if __name__ == "__main__":
     unittest.main()
