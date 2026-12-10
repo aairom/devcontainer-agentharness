@@ -102,6 +102,19 @@ class RuntimePortTest(unittest.TestCase):
         self.assertEqual(run(self.port(bare).current()), (OLLAMA, "only-model"))
         self.assertEqual(run(self.port(FakeApi({})).current()), (OLLAMA, "env-model"))
 
+    def test_sync_environment_follows_the_saved_backend(self):
+        api = FakeApi({"llm": {"base_url": LLAMA, "model": "gguf"}})
+        with self.assertLogs("harness_core.llm_backends", "INFO") as logs:
+            run(self.port(api).sync_environment())
+        self.assertEqual(self.env["OPENAI_BASE_URL"], LLAMA)
+        self.assertEqual(self.env["MODEL_NAME"], "env-model", "MODEL_NAME is restored by CUGA itself")
+        self.assertIn(LLAMA, logs.output[0])
+
+    def test_sync_environment_leaves_the_environment_alone_without_a_saved_url(self):
+        run(self.port(FakeApi({"llm": {"model": "only-model"}})).sync_environment())
+        run(self.port(FakeApi({})).sync_environment())
+        self.assertEqual(self.env, {"OPENAI_BASE_URL": OLLAMA, "MODEL_NAME": "env-model"})
+
     def test_active_reports_the_running_agent(self):
         self.assertEqual(run(self.port(FakeApi(running=(LLAMA, "x"))).active()), (LLAMA, "x"))
 
@@ -465,6 +478,58 @@ class MiddlewareTest(unittest.TestCase):
         middleware = SelectorMiddleware(app, harness_app=None)
         run(middleware({"type": "lifespan"}, None, None))
         self.assertEqual(seen, ["lifespan"])
+
+    def lifespan(self, hook, messages=("lifespan.startup", "lifespan.shutdown")):
+        order = []
+
+        async def app(scope, receive, send):
+            for _ in messages:
+                order.append((await receive())["type"])
+
+        async def receive_factory():
+            queue = list(messages)
+
+            async def receive():
+                return {"type": queue.pop(0)}
+
+            return receive
+
+        async def go():
+            middleware = SelectorMiddleware(app, None, on_startup=hook)
+            await middleware({"type": "lifespan"}, await receive_factory(), None)
+
+        run(go())
+        return order
+
+    def test_the_startup_hook_runs_before_the_app_sees_startup_and_only_once(self):
+        order = []
+
+        async def hook():
+            order.append("hook")
+
+        async def app(scope, receive, send):
+            for _ in range(2):
+                order.append((await receive())["type"])
+
+        async def go():
+            queue = ["lifespan.startup", "lifespan.shutdown"]
+
+            async def receive():
+                return {"type": queue.pop(0)}
+
+            await SelectorMiddleware(app, None, on_startup=hook)({"type": "lifespan"}, receive, None)
+
+        run(go())
+        self.assertEqual(order, ["hook", "lifespan.startup", "lifespan.shutdown"])
+
+    def test_a_failing_startup_hook_is_logged_and_does_not_block_startup(self):
+        async def hook():
+            raise RuntimeError("store unavailable")
+
+        with self.assertLogs("harness_core.llm_backends", "ERROR") as logs:
+            order = self.lifespan(hook)
+        self.assertEqual(order, ["lifespan.startup", "lifespan.shutdown"])
+        self.assertIn("store unavailable", logs.output[0])
 
     def test_the_pathsend_shortcut_is_hidden_from_the_app(self):
         seen = {}

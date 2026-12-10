@@ -28,7 +28,7 @@ from starlette.responses import FileResponse, JSONResponse, Response
 from starlette.routing import Route
 
 from .backend_switch import BackendSwitcher
-from .llm_backends import BackendError, load_backends
+from .llm_backends import BackendError, load_backends, public_url
 
 log = logging.getLogger("harness_core.llm_backends")
 
@@ -129,6 +129,19 @@ class CugaRuntimePort:
 
     async def active(self) -> tuple[str, str]:
         return self.api.running_llm()
+
+    async def sync_environment(self) -> None:
+        """Make the process environment follow the saved choice (run once at start-up, before CUGA builds its agents).
+
+        Only the cuga-lite agent builds its model from the saved ``llm`` block. CUGA's other nodes read
+        ``OPENAI_BASE_URL`` and ``MODEL_NAME`` from the environment, and CUGA restores only ``MODEL_NAME`` itself.
+        Without this, a restart with llama.cpp saved would send the llama.cpp model name to the URL in ``.env``.
+        """
+        config, _ = await self.api.load_published()
+        llm = (config or {}).get("llm") or {}
+        if llm.get("base_url"):
+            self.environ["OPENAI_BASE_URL"] = str(llm["base_url"])
+            log.info("start-up: using the saved LLM backend %s", public_url(str(llm["base_url"])))
 
     async def snapshot(self) -> dict[str, Any]:
         config, version = await self.api.load_published()
@@ -235,13 +248,19 @@ def _bad_request(message: str) -> Response:
 class SelectorMiddleware:
     """Pure ASGI wrapper: ``/harness/*`` goes to ``harness_app``; 200 HTML pages get the selector script tag."""
 
-    def __init__(self, app: Any, harness_app: Any, tag: bytes = SCRIPT_TAG):
+    def __init__(
+        self, app: Any, harness_app: Any, tag: bytes = SCRIPT_TAG, on_startup: Callable[[], Awaitable[None]] | None = None
+    ):
         self.app = app
         self.harness_app = harness_app
         self.tag = tag
+        self.on_startup = on_startup
 
     async def __call__(self, scope: dict, receive: Callable, send: Callable) -> None:
-        if scope["type"] != "http":  # lifespan and websocket messages pass through unchanged
+        if scope["type"] == "lifespan" and self.on_startup is not None:
+            await self.app(scope, self._startup_receive(receive), send)
+            return
+        if scope["type"] != "http":  # other lifespan and websocket messages pass through unchanged
             await self.app(scope, receive, send)
             return
         path = scope.get("path", "")
@@ -280,6 +299,20 @@ class SelectorMiddleware:
             await send(message)
 
         await self.app(scope, receive, wrapper)
+
+    def _startup_receive(self, receive: Callable) -> Callable:
+        """Run ``on_startup`` just before CUGA's own lifespan start-up sees the message. A failure must not block start-up."""
+
+        async def wrapped() -> dict:
+            message = await receive()
+            if message["type"] == "lifespan.startup":
+                try:
+                    await self.on_startup()
+                except Exception as exc:  # noqa: BLE001 - the app must still start; the selector then reports the mismatch
+                    log.error("start-up synchronisation of the LLM backend failed: %s", exc)
+            return message
+
+        return wrapped
 
     @staticmethod
     def _is_injectable(start: dict) -> bool:
@@ -325,10 +358,9 @@ def build_app(cuga_app: Any = None, env: MutableMapping[str, str] | None = None)
     if cuga_app is None:
         from cuga.backend.server.main import app as cuga_app
     api = CugaApi(cuga_app.state.app_state, cuga_app.state.draft_app_state)
-    switcher = BackendSwitcher(
-        load_backends(env), CugaRuntimePort(api, env), api_key=env.get("OPENAI_API_KEY", "")
-    )
-    return SelectorMiddleware(cuga_app, build_harness_app(switcher, local_only))
+    port = CugaRuntimePort(api, env)
+    switcher = BackendSwitcher(load_backends(env), port, api_key=env.get("OPENAI_API_KEY", ""))
+    return SelectorMiddleware(cuga_app, build_harness_app(switcher, local_only), on_startup=port.sync_environment)
 
 
 def __getattr__(name: str) -> Any:
