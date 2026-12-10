@@ -49,7 +49,14 @@ Rules for the values:
   pick a chat model.
 - **llama.cpp:** start `llama-server` with a model **before** switching. `GET /v1/models` can answer 200 while chat fails when the model
   file is missing, so check the server log. Tool calling depends on the model and on the server's chat template (llama.cpp's `--jinja` option enables the model's own template;
-  check your build's `llama-server --help`); a weak template gives prose instead of tool calls. A real llama.cpp has not been tested with this selector.
+  check your build's `llama-server --help`); a weak template gives prose instead of tool calls.
+- **Tested against a real llama.cpp (2026-12-10).** The switch itself worked: the saved config and the running agent pointed at
+  `http://localhost:9931/v1` with `ibm-granite/granite-4.2-8b-GGUF:Q4_K_M`, and the panel listed the model. The next chat turn then failed
+  because llama.cpp answered `500 ... failed to load`: its model file (`granite-4.2-8b-Q4_K_M.gguf`) no longer exists at the path in its own
+  log. The same 500 came back from a direct `curl` to `/v1/chat/completions`, so the cause is the llama.cpp install, not the selector.
+  Note that `/v1/models` listed the model as `unloaded` and the switch still succeeded, because the probe only lists models and does not load one.
+  The error the user sees in CUGA is a generic "Agent request failed (ref ...)"; the reference points to the real error in `.run/app.log`.
+  A **successful** chat turn on llama.cpp was therefore not seen. Fix the model path in llama.cpp, then try again.
 
 ## How a switch works
 
@@ -119,7 +126,7 @@ WARNING  restored the previous LLM backend after a failed switch to llamacpp
 - **PDF upload and knowledge indexing.** They do not call the chat model. Embeddings run on the CPU with fastembed
   (`intfloat/multilingual-e5-small`, `DYNACONF_KNOWLEDGE__EMBEDDINGS__USE_GPU=false`). Switching backends neither speeds up nor slows down
   uploads; see [`incident-report-chat-upload-latency.md`](incident-report-chat-upload-latency.md).
-- **Turns in progress.** Not tested: switch while no chat turn is running. New chats use the new backend; what happens to a turn that is mid-stream was not verified.
+- **Turns in progress.** Tested only with no chat turn running. New chats use the new backend; what happens to a turn that is mid-stream was not verified.
 - **Other profiles.** `hosted` and `watsonx` are not selectable here. The panel only covers the two local servers.
 - **Embedding provider.** Pointing embeddings at Ollama is a separate knowledge setting and triggers a re-index; not done here.
 

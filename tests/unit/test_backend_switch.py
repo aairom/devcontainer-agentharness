@@ -234,7 +234,7 @@ class SecurityAndConcurrencyTest(SwitcherTestCase):
     def test_logs_and_results_never_contain_the_api_key(self):
         port = FakePort()
         port.fail_apply = RuntimeError("rebuild exploded")
-        switcher = self.make(port, api_key="sk-very-secret")
+        switcher = self.make(port, api_key="sk-very-secret")  # nosecret: dummy value, the test proves it is redacted
         with self.assertLogs(LOG, "DEBUG") as logs:
             result = run(switcher.switch("llamacpp"))
             run(switcher.status())

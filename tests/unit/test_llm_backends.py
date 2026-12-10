@@ -64,8 +64,8 @@ class UrlTest(unittest.TestCase):
         self.assertEqual(normalize_url("not a url"), "")
 
     def test_public_url_drops_credentials(self):
-        self.assertEqual(public_url("http://user:secret@host.example:8080/v1/"), "http://host.example:8080/v1")
-        self.assertNotIn("secret", public_url("http://user:secret@host.example/v1"))
+        self.assertEqual(public_url("http://user:secret@host.example:8080/v1/"), "http://host.example:8080/v1")  # nosecret: dummy
+        self.assertNotIn("secret", public_url("http://user:secret@host.example/v1"))  # nosecret: dummy
         self.assertEqual(public_url(""), "")
 
     def test_public_url_keeps_ipv6_brackets(self):
@@ -102,7 +102,7 @@ class ProbeTest(unittest.TestCase):
     def test_unreachable_server_raises_backend_error_without_the_key(self):
         backend = Backend("llamacpp", "llama.cpp", "http://127.0.0.1:1/v1")
         with self.assertRaises(BackendError) as ctx:
-            probe_models(backend, api_key="sk-very-secret", timeout=1)
+            probe_models(backend, api_key="sk-very-secret", timeout=1)  # nosecret: dummy value, redaction is tested
         self.assertIn("llama.cpp", str(ctx.exception))
         self.assertNotIn("sk-very-secret", str(ctx.exception))
 
