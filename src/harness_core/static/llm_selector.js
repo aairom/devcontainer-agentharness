@@ -75,7 +75,11 @@
     apply.disabled = state.busy || !models.length;
   }
 
-  function render(data, keepNote) {
+  /* adopt=true: show the server's saved choice (first load, after Apply). Otherwise keep what the user picked,
+     so a status refresh that finishes late cannot undo a selection. */
+  function render(data, keepNote, adopt) {
+    var pickedBackend = adopt ? "" : backendSelect.value;
+    var pickedModel = adopt ? "" : modelSelect.value;
     state.data = data;
     var selected = data.selected || {};
     backendSelect.textContent = "";
@@ -83,8 +87,9 @@
       var suffix = !b.configured ? " (not configured)" : (b.reachable ? "" : " (not reachable)");
       backendSelect.appendChild(el("option", { value: b.id }, b.label + suffix));
     });
-    if (selected.backend) backendSelect.value = selected.backend;
-    fillModels();
+    if (pickedBackend && backendById(pickedBackend)) backendSelect.value = pickedBackend;
+    else if (selected.backend) backendSelect.value = selected.backend;
+    fillModels(pickedBackend === backendSelect.value ? pickedModel : "");
     var current = selected.backend ? (backendById(selected.backend) || {}).label : "custom URL";
     toggle.textContent = "LLM: " + (current || "custom URL") + " / " + (selected.model || "default");
     if (keepNote) return;
@@ -105,10 +110,10 @@
     });
   }
 
-  function refresh(keepNote) {
+  function refresh(keepNote, adopt) {
     return request("GET").then(function (json) {
       if (json.httpStatus !== 200) { say(json.detail || json.message || "Could not read the LLM backends.", true); return; }
-      render(json, keepNote);
+      render(json, keepNote, adopt);
     }).catch(function () { say("Could not reach the server.", true); });
   }
 
@@ -145,9 +150,9 @@
       say(json.message || "Done.", !json.ok);
     }).catch(function () {
       say("Could not reach the server.", true);
-    }).then(function () { setBusy(false); return refresh(true); });
+    }).then(function () { setBusy(false); return refresh(true, true); });
   });
 
-  function mount() { document.body.appendChild(root); refresh(); }
+  function mount() { document.body.appendChild(root); refresh(false, true); }
   if (document.body) mount(); else document.addEventListener("DOMContentLoaded", mount);
 })();
